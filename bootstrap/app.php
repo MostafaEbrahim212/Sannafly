@@ -5,6 +5,7 @@ use App\Http\Middleware\DemoModeGuard;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequestContextMiddleware;
+use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Support\ErrorLogger;
@@ -24,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [
             RequestContextMiddleware::class,
+            ResolveTenant::class,
         ]);
 
         $middleware->web(append: [

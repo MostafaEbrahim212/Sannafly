@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Services\DemoModeService;
 use App\Services\SettingsService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -60,6 +61,16 @@ class HandleInertiaRequests extends Middleware
             'adminUnreadNotifications' => fn () => $admin && Schema::hasTable('notifications') ? $admin->unreadNotifications()->count() : 0,
             'customerUnreadNotifications' => fn () => $customer && Schema::hasTable('notifications') ? $customer->unreadNotifications()->count() : 0,
             'demoMode' => fn () => app(DemoModeService::class)->isEnabled(),
+            'saasMode' => fn () => (bool) config('saas.mode', false),
+            'tenant' => fn () => ($t = app(TenantContext::class)->getTenant()) ? [
+                'id' => $t->id,
+                'name' => $t->name,
+                'name_ar' => $t->name_ar,
+                'slug' => $t->slug,
+                'subdomain' => $t->subdomain,
+                'status' => $t->status,
+                'plan_id' => $t->plan_id,
+            ] : null,
         ];
     }
 
