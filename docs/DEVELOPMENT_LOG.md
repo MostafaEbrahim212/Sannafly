@@ -33,3 +33,8 @@
 - Added `TenantProvisioningService`, `SaasOnboardingController` (`/saas/pricing`, `/saas/register`), and React pages `Saas/Pricing.tsx` and `Saas/Register.tsx`.
 - Added `SaasPaymentGatewayInterface`, `SaasBillingService`, and `SaasWebhookController` (`/saas/webhooks/{driver}`) with HMAC-SHA256 signature verification and idempotent transaction locking.
 - Verified with Pint, `tsc --noEmit`, and `SaasOnboardingAndBillingTest`.
+
+## Phase 7 & 8 — Tenant Subscription UI, Team Invitations & Custom Domains
+- Added `tenant_invitations` migration & `TenantInvitation` model, `SubscriptionController`, `TeamInvitationController`, `DomainController`, and `DnsVerifier`.
+- Added React pages `Admin/Subscription/Index.tsx`, `Admin/Team/Invitations.tsx`, `Admin/Domains/Index.tsx`, and `Saas/AcceptInvitation.tsx`.
+- Verified with Pint, `tsc --noEmit`, and `SaasTenantDashboardAndDomainsTest`.

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DemoModeController;
+use App\Http\Controllers\Admin\DomainController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\ImportExportController;
 use App\Http\Controllers\Admin\InquiryController;
@@ -26,10 +27,12 @@ use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShippingZoneController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\SupportExportController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\SystemLogController;
 use App\Http\Controllers\Admin\SystemToolsController;
+use App\Http\Controllers\Admin\TeamInvitationController;
 use App\Http\Controllers\Admin\ThemePresetController;
 use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
@@ -317,6 +320,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->middleware(['permission:products.edit', 'demo.guard'])->name('reviews.destroy');
     Route::get('/policies', [PolicyController::class, 'index'])->middleware('permission:settings.manage')->name('policies.index');
     Route::post('/policies', [PolicyController::class, 'update'])->middleware(['permission:settings.manage', 'demo.guard'])->name('policies.update');
+
+    // Tenant SaaS Subscription, Team Invitations & Custom Domains
+    Route::get('/subscription', [SubscriptionController::class, 'index'])->middleware('permission:settings.manage')->name('subscription.index');
+    Route::post('/subscription/upgrade', [SubscriptionController::class, 'requestUpgrade'])->middleware(['permission:settings.manage', 'demo.guard'])->name('subscription.upgrade');
+    Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->middleware(['permission:settings.manage', 'demo.guard'])->name('subscription.cancel');
+
+    Route::get('/team/invitations', [TeamInvitationController::class, 'index'])->middleware('permission:users.view')->name('team.invitations.index');
+    Route::post('/team/invitations', [TeamInvitationController::class, 'store'])->middleware(['permission:users.create', 'demo.guard'])->name('team.invitations.store');
+    Route::delete('/team/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->middleware(['permission:users.edit', 'demo.guard'])->name('team.invitations.destroy');
+
+    Route::get('/domains', [DomainController::class, 'index'])->middleware('permission:settings.manage')->name('domains.index');
+    Route::post('/domains', [DomainController::class, 'store'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.store');
+    Route::post('/domains/{domain}/verify', [DomainController::class, 'verify'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.verify');
+    Route::post('/domains/{domain}/primary', [DomainController::class, 'makePrimary'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.primary');
+    Route::delete('/domains/{domain}', [DomainController::class, 'destroy'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.destroy');
 });
 
 // Platform Super Admin Panel (/super-admin)
@@ -350,5 +368,7 @@ Route::prefix('saas')->name('saas.')->group(function () {
     Route::get('/pricing', [SaasOnboardingController::class, 'pricing'])->name('pricing');
     Route::get('/register', [SaasOnboardingController::class, 'showRegister'])->name('register');
     Route::post('/register', [SaasOnboardingController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/invitations/{token}', [TeamInvitationController::class, 'showAccept'])->name('invitations.show');
+    Route::post('/invitations/{token}', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::post('/webhooks/{driver}', [SaasWebhookController::class, 'handle'])->name('webhooks.handle');
 });

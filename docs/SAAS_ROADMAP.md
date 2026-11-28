@@ -42,12 +42,12 @@
 - [x] Webhook signature verification, idempotency, and verified-only subscription activation
 
 ## Phase 7 — Tenant Dashboard & Team Management
-- [ ] Tenant Subscription, Usage & Upgrade UI inside `/admin`
-- [ ] Tenant-scoped Staff Invitations & Team Role management
+- [x] Tenant Subscription, Usage & Upgrade UI inside `/admin`
+- [x] Tenant-scoped Staff Invitations & Team Role management
 
 ## Phase 8 — Custom Domains & Storefront Isolation
-- [ ] Custom domain registration, DNS verification token workflow, primary domain toggle, SSL guidance
-- [ ] Full storefront & SEO isolation per resolved tenant
+- [x] Custom domain registration, DNS verification token workflow, primary domain toggle, SSL guidance
+- [x] Full storefront & SEO isolation per resolved tenant
 
 ## Phase 9 & 10 — Security Audit, Full Testing & Production Docs
 - [ ] Run Pint, Larastan/TypeScript, Vitest, Vite build, and full Pest suite
