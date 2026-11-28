@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\InstallerService;
 use App\Services\SettingsService;
 use Database\Seeders\DemoCatalogSeeder;
 use Database\Seeders\EssentialSeeder;
+use Database\Seeders\SaasPlansSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -120,18 +122,28 @@ class InstallerController extends Controller
             Artisan::call('migrate', ['--force' => true]);
             $steps[] = 'Database migrations completed.';
 
-            Artisan::call('db:seed', ['--class' => EssentialSeeder::class, '--force' => true]);
-            $steps[] = 'Essential system roles, permissions, and settings seeded.';
+            if (config('saas.mode', false)) {
+                Artisan::call('db:seed', ['--class' => SaasPlansSeeder::class, '--force' => true]);
+                $steps[] = 'SaaS subscription plans seeded.';
 
-            $this->settings->set('site_name', $data['app_name'], 'general', 'string', true);
-            $this->settings->set('brand_name', $data['app_name'], 'general', 'string', true);
-            $this->settings->set('default_locale', $data['locale'], 'localization', 'string', true);
-            $this->settings->set('timezone', $data['timezone'], 'localization', 'string', true);
-            $this->settings->set('currency', strtoupper($data['currency']), 'general', 'string', true);
+                Setting::withoutTenantScope()->updateOrCreate(
+                    ['tenant_id' => null, 'key' => 'saas_platform_name'],
+                    ['value' => $data['app_name'], 'group' => 'saas_platform', 'type' => 'string', 'is_public' => false]
+                );
+            } else {
+                Artisan::call('db:seed', ['--class' => EssentialSeeder::class, '--force' => true]);
+                $steps[] = 'Essential system roles, permissions, and settings seeded.';
 
-            if (! empty($data['seed_demo'])) {
-                Artisan::call('db:seed', ['--class' => DemoCatalogSeeder::class, '--force' => true]);
-                $steps[] = 'Optional demo catalog data seeded.';
+                $this->settings->set('site_name', $data['app_name'], 'general', 'string', true);
+                $this->settings->set('brand_name', $data['app_name'], 'general', 'string', true);
+                $this->settings->set('default_locale', $data['locale'], 'localization', 'string', true);
+                $this->settings->set('timezone', $data['timezone'], 'localization', 'string', true);
+                $this->settings->set('currency', strtoupper($data['currency']), 'general', 'string', true);
+
+                if (! empty($data['seed_demo'])) {
+                    Artisan::call('db:seed', ['--class' => DemoCatalogSeeder::class, '--force' => true]);
+                    $steps[] = 'Optional demo catalog data seeded.';
+                }
             }
 
             try {
@@ -153,6 +165,41 @@ class InstallerController extends Controller
 
     public function createOwner(Request $request): JsonResponse
     {
+        if (config('saas.mode', false)) {
+            $superExists = User::withoutTenantScope()->where('is_super_admin', true)->exists();
+            if ($superExists) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'A Platform Super Admin account already exists. Installation is locked.',
+                ], 403);
+            }
+
+            $data = $request->validate([
+                'name' => ['required', 'string', 'max:120'],
+                'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+                'password' => ['required', 'confirmed', Password::min(8)->mixedCase()->numbers()],
+            ]);
+
+            $user = new User;
+            $user->forceFill([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'status' => 'active',
+                'is_super_admin' => true,
+                'tenant_id' => null,
+                'email_verified_at' => now(),
+                'password' => Hash::make($data['password']),
+            ])->save();
+
+            $this->installer->markInstalled();
+
+            return response()->json([
+                'ok' => true,
+                'admin_url' => url('/super-admin/login'),
+                'app_url' => url('/'),
+            ]);
+        }
+
         // Double guard: never allow creating an additional owner if one already exists
         $ownerExists = User::query()
             ->whereHas('roles', static fn ($q) => $q->where('slug', 'super-admin'))
