@@ -73,6 +73,54 @@ const SETTING_META: Record<string, SettingMeta> = {
         descEn: 'When disabled, the platform runs purely as a product catalog without cart or orders.',
         descAr: 'عند تعطيله يعمل الموقع ككتالوج عرض واستفسارات فقط بدون سلة أو طلبات.',
     },
+    show_prices: {
+        en: 'Show Product Prices',
+        ar: 'إظهار أسعار المنتجات',
+        descEn: 'Display product prices on the storefront catalog and product pages.',
+        descAr: 'عرض أسعار المنتجات للزوار في الكتالوج وصفحات المنتجات.',
+    },
+    announcement_enabled: {
+        en: 'Top Announcement Bar',
+        ar: 'تفعيل شريط الإعلانات العلوي',
+        descEn: 'Show the top promotional announcement bar across the storefront.',
+        descAr: 'إظهار شريط الإعلانات الترويجي أعلى صفحات المتجر.',
+    },
+    announcement_text: {
+        en: 'Announcement Text (EN)',
+        ar: 'نص شريط الإعلانات (إنجليزي)',
+        descEn: 'English promotional message shown in the top bar.',
+        descAr: 'النص الإنجليزي الذي يظهر في الشريط الترويجي العلوي.',
+    },
+    announcement_text_ar: {
+        en: 'Announcement Text (AR)',
+        ar: 'نص شريط الإعلانات (عربي)',
+        descEn: 'Arabic promotional message shown in the top bar.',
+        descAr: 'النص العربي الذي يظهر في الشريط الترويجي العلوي.',
+    },
+    tagline: {
+        en: 'Store Tagline (EN)',
+        ar: 'الوصف المختصر للمتجر (إنجليزي)',
+        descEn: 'Short English tagline describing your store.',
+        descAr: 'عبارة إنجليزية قصيرة تصف نشاط المتجر.',
+    },
+    tagline_ar: {
+        en: 'Store Tagline (AR)',
+        ar: 'الوصف المختصر للمتجر (عربي)',
+        descEn: 'Short Arabic tagline describing your store.',
+        descAr: 'عبارة عربية قصيرة تصف نشاط المتجر.',
+    },
+    hero_cta_text: {
+        en: 'Hero Button Text (EN)',
+        ar: 'نص زر البانر الرئيسي (إنجليزي)',
+        descEn: 'Label for the primary call-to-action button in the hero section.',
+        descAr: 'النص الإنجليزي للزر الرئيسي في واجهة المتجر.',
+    },
+    hero_cta_text_ar: {
+        en: 'Hero Button Text (AR)',
+        ar: 'نص زر البانر الرئيسي (عربي)',
+        descEn: 'Arabic label for the primary call-to-action button in the hero section.',
+        descAr: 'النص العربي للزر الرئيسي في واجهة المتجر.',
+    },
     module_cart: {
         en: 'Shopping Cart',
         ar: 'سلة المشتريات',
@@ -278,9 +326,16 @@ export default function SettingsIndex({ settingsGroups }: { settingsGroups: Reco
     const groups = Object.keys(settingsGroups);
     const [activeGroup, setActiveGroup] = useState<string>(groups.includes('general') ? 'general' : groups[0] || 'general');
 
+    const isBooleanSetting = (s: { key: string; type?: string }) =>
+        s.type === 'boolean' ||
+        s.key.startsWith('module_') ||
+        s.key.startsWith('show_') ||
+        s.key.endsWith('_enabled') ||
+        s.key === 'reviews_verified_only';
+
     const initial: Record<string, any> = {};
     Object.values(settingsGroups).flat().forEach((s: any) => {
-        initial[s.key] = s.type === 'boolean' ? s.value === '1' || s.value === 'true' : s.value;
+        initial[s.key] = isBooleanSetting(s) ? s.value === '1' || s.value === 'true' : s.value;
     });
     const [values, setValues] = useState<Record<string, any>>(initial);
 
@@ -383,7 +438,7 @@ export default function SettingsIndex({ settingsGroups }: { settingsGroups: Reco
                                     </div>
 
                                     <div className={isLongText ? 'w-full' : 'sm:w-80 shrink-0 flex justify-end'}>
-                                        {row.type === 'boolean' ? (
+                                        {isBooleanSetting(row) ? (
                                             <button
                                                 type="button"
                                                 role="switch"
