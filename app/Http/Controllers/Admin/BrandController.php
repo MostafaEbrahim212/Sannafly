@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Services\AuditLogger;
 use App\Services\ImageService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -25,6 +26,36 @@ class BrandController extends Controller
         return Inertia::render('Admin/Brands/Index', [
             'brands' => Brand::query()->withCount('products')->orderBy('sort_order')->orderBy('name')->get(),
         ]);
+    }
+
+    public function quickStore(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'name_ar' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $baseSlug = Str::slug($data['name']) ?: 'brand';
+        $slug = $baseSlug;
+        $i = 1;
+        while (Brand::withTrashed()->where('slug', $slug)->exists()) {
+            $slug = "{$baseSlug}-{$i}";
+            $i++;
+        }
+
+        $brand = Brand::query()->create([
+            'name' => trim($data['name']),
+            'name_ar' => ! empty($data['name_ar']) ? trim($data['name_ar']) : null,
+            'slug' => $slug,
+            'is_visible' => true,
+            'sort_order' => 0,
+        ]);
+
+        return response()->json([
+            'id' => $brand->id,
+            'name' => $brand->name,
+            'name_ar' => $brand->name_ar,
+        ], 201);
     }
 
     public function store(Request $request): RedirectResponse

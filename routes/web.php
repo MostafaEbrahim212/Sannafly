@@ -184,11 +184,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
 
     // Categories, Brands, Attributes
     Route::get('/categories', [CategoryController::class, 'index'])->middleware('permission:categories.view')->name('categories.index');
+    Route::post('/categories/quick', [CategoryController::class, 'quickStore'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.quick');
     Route::post('/categories', [CategoryController::class, 'store'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.store');
     Route::match(['put', 'post'], '/categories/{category}', [CategoryController::class, 'update'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.update');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.destroy');
 
     Route::get('/brands', [BrandController::class, 'index'])->middleware('permission:brands.manage')->name('brands.index');
+    Route::post('/brands/quick', [BrandController::class, 'quickStore'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.quick');
     Route::post('/brands', [BrandController::class, 'store'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.store');
     Route::match(['put', 'post'], '/brands/{brand}', [BrandController::class, 'update'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.update');
     Route::delete('/brands/{brand}', [BrandController::class, 'destroy'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.destroy');

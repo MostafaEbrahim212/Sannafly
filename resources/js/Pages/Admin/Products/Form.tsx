@@ -10,6 +10,7 @@ import {
     Layers,
     Package,
     Sparkles,
+    X,
     Star,
     Trash2,
     Upload,
@@ -58,6 +59,53 @@ export default function ProductForm({ product, categories, brands, priceTypes, a
         option_ids: v.options?.map((o) => o.id) || [],
         existing_image: v.images?.[0]?.thumbnail_path || v.images?.[0]?.path || null,
     }));
+
+    const [categoryList, setCategoryList] = useState(categories);
+    const [brandList, setBrandList] = useState(brands);
+    const [quickModal, setQuickModal] = useState<'category' | 'brand' | null>(null);
+    const [quickName, setQuickName] = useState('');
+    const [quickNameAr, setQuickNameAr] = useState('');
+    const [quickSaving, setQuickSaving] = useState(false);
+    const [quickError, setQuickError] = useState('');
+
+    const submitQuickCreate = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!quickModal || !quickName.trim()) return;
+        setQuickSaving(true);
+        setQuickError('');
+        try {
+            const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || '';
+            const endpoint = quickModal === 'category' ? '/admin/categories/quick' : '/admin/brands/quick';
+            const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                },
+                body: JSON.stringify({ name: quickName.trim(), name_ar: quickNameAr.trim() || null }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setQuickError(data?.message || (locale === 'ar' ? 'تعذر الحفظ' : 'Failed to save'));
+                return;
+            }
+            if (quickModal === 'category') {
+                setCategoryList((prev) => [...prev, data]);
+                form.setData('category_id', String(data.id));
+            } else {
+                setBrandList((prev) => [...prev, data]);
+                form.setData('brand_id', String(data.id));
+            }
+            setQuickModal(null);
+            setQuickName('');
+            setQuickNameAr('');
+        } catch {
+            setQuickError(locale === 'ar' ? 'حدث خطأ في الاتصال' : 'Network error');
+        } finally {
+            setQuickSaving(false);
+        }
+    };
 
     const form = useForm<any>({
         name: product?.name || '',
@@ -257,27 +305,55 @@ export default function ProductForm({ product, categories, brands, priceTypes, a
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold mb-1">Category</label>
+                                <div className="mb-1 flex items-center justify-between">
+                                    <label className="block text-xs font-semibold">{locale === 'ar' ? 'القسم' : 'Category'}</label>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setQuickName('');
+                                            setQuickNameAr('');
+                                            setQuickError('');
+                                            setQuickModal('category');
+                                        }}
+                                        className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                                    >
+                                        + {locale === 'ar' ? 'قسم جديد' : 'Quick Add'}
+                                    </button>
+                                </div>
                                 <select
                                     value={form.data.category_id}
                                     onChange={(e) => form.setData('category_id', e.target.value)}
-                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm bg-white"
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm bg-white dark:bg-slate-900 dark:border-slate-700"
                                 >
-                                    <option value="">None</option>
-                                    {categories.map((c) => (
+                                    <option value="">{locale === 'ar' ? 'بدون قسم' : 'None'}</option>
+                                    {categoryList.map((c) => (
                                         <option key={c.id} value={c.id}>{locale === 'ar' && c.name_ar ? c.name_ar : c.name}</option>
                                     ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold mb-1">Brand</label>
+                                <div className="mb-1 flex items-center justify-between">
+                                    <label className="block text-xs font-semibold">{locale === 'ar' ? 'العلامة التجارية' : 'Brand'}</label>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setQuickName('');
+                                            setQuickNameAr('');
+                                            setQuickError('');
+                                            setQuickModal('brand');
+                                        }}
+                                        className="text-[11px] font-semibold text-emerald-600 hover:underline"
+                                    >
+                                        + {locale === 'ar' ? 'براند جديد' : 'Quick Add'}
+                                    </button>
+                                </div>
                                 <select
                                     value={form.data.brand_id}
                                     onChange={(e) => form.setData('brand_id', e.target.value)}
-                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm bg-white"
+                                    className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm bg-white dark:bg-slate-900 dark:border-slate-700"
                                 >
-                                    <option value="">None</option>
-                                    {brands.map((b) => (
+                                    <option value="">{locale === 'ar' ? 'بدون براند' : 'None'}</option>
+                                    {brandList.map((b) => (
                                         <option key={b.id} value={b.id}>{locale === 'ar' && b.name_ar ? b.name_ar : b.name}</option>
                                     ))}
                                 </select>
@@ -697,6 +773,60 @@ export default function ProductForm({ product, categories, brands, priceTypes, a
                     )}
                 </div>
             </div>
+
+            {quickModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                    <form
+                        onSubmit={submitQuickCreate}
+                        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold">
+                                {quickModal === 'category'
+                                    ? locale === 'ar' ? 'إضافة قسم جديد' : 'Quick Add Category'
+                                    : locale === 'ar' ? 'إضافة علامة تجارية' : 'Quick Add Brand'}
+                            </h3>
+                            <button type="button" onClick={() => setQuickModal(null)} className="text-slate-400 hover:text-slate-600">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div>
+                            <label className="mb-1 block text-xs font-medium">{locale === 'ar' ? 'الاسم (إنجليزي)' : 'Name (EN)'}</label>
+                            <input
+                                value={quickName}
+                                onChange={(e) => setQuickName(e.target.value)}
+                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                autoFocus
+                                required
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-xs font-medium">{locale === 'ar' ? 'الاسم (عربي - اختياري)' : 'Name (AR - optional)'}</label>
+                            <input
+                                value={quickNameAr}
+                                onChange={(e) => setQuickNameAr(e.target.value)}
+                                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            />
+                        </div>
+
+                        {quickError && <p className="text-xs text-rose-500">{quickError}</p>}
+
+                        <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setQuickModal(null)} className="rounded-lg border px-4 py-2 text-xs font-medium">
+                                {locale === 'ar' ? 'إلغاء' : 'Cancel'}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={quickSaving}
+                                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                            >
+                                {quickSaving ? (locale === 'ar' ? 'جاري الحفظ...' : 'Saving...') : locale === 'ar' ? 'حفظ واختيار' : 'Save & Select'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
         </AdminLayout>
     );
 }
