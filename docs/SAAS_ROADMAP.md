@@ -50,5 +50,5 @@
 - [x] Full storefront & SEO isolation per resolved tenant
 
 ## Phase 9 & 10 — Security Audit, Full Testing & Production Docs
-- [ ] Run Pint, Larastan/TypeScript, Vitest, Vite build, and full Pest suite
-- [ ] Create `docs/SAAS_SECURITY_AUDIT.md`, `docs/SAAS_ARCHITECTURE.md`, `docs/SAAS_DATABASE.md`, `docs/SAAS_DEPLOYMENT.md`, `docs/SAAS_SETUP.md`, `docs/SAAS_TESTING.md`
+- [x] Run Pint, Larastan/TypeScript, Vitest, Vite build, and full Pest suite
+- [x] Create `docs/SAAS_SECURITY_AUDIT.md`, `docs/SAAS_ARCHITECTURE.md`, `docs/SAAS_DATABASE.md`, `docs/SAAS_DEPLOYMENT.md`, `docs/SAAS_SETUP.md`, `docs/SAAS_TESTING.md`
