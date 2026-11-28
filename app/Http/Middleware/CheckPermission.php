@@ -25,6 +25,10 @@ class CheckPermission
             abort(403, 'Your account is not active.');
         }
 
+        if (config('saas.mode', false) && $user->isPlatformSuperAdmin()) {
+            abort(403, 'Platform Super Admins must use the /super-admin panel.');
+        }
+
         if ($user->isSuperAdmin()) {
             return $next($request);
         }

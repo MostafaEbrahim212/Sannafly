@@ -69,7 +69,7 @@ export default function SuperAdminLayout({ title, children }: SuperAdminLayoutPr
                         <div className="font-medium text-slate-200">{auth?.user?.name}</div>
                         <div className="truncate">{auth?.user?.email}</div>
                         <Link
-                            href="/admin/logout"
+                            href="/super-admin/logout"
                             method="post"
                             as="button"
                             className="mt-3 inline-flex items-center gap-1.5 text-rose-400 hover:text-rose-300"

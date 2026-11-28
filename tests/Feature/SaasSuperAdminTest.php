@@ -13,7 +13,7 @@ it('blocks non-super-admin users from super-admin routes', function (): void {
     $tenant = Tenant::create(['name' => 'Merchant', 'slug' => 'merchant', 'subdomain' => 'merchant', 'status' => 'active']);
     $merchantUser = User::factory()->create(['tenant_id' => $tenant->id, 'is_super_admin' => false, 'status' => 'active']);
 
-    $this->get('/super-admin')->assertRedirect('/admin/login');
+    $this->get('/super-admin')->assertRedirect('/super-admin/login');
     $this->actingAs($merchantUser)->get('/super-admin')->assertForbidden();
     $this->actingAs($merchantUser)->get('/super-admin/tenants')->assertForbidden();
     $this->actingAs($merchantUser)->post('/super-admin/plans', [])->assertForbidden();

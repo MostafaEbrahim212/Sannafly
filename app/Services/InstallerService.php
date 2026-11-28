@@ -20,6 +20,13 @@ class InstallerService
         // Secondary DB-level guard: even if lock file is deleted, block re-install if an owner already exists
         try {
             if (Schema::hasTable('users') && Schema::hasTable('roles')) {
+                if (
+                    config('saas.mode', false)
+                    && User::withoutTenantScope()->where('is_super_admin', true)->exists()
+                ) {
+                    return true;
+                }
+
                 return User::query()
                     ->whereHas('roles', static fn ($q) => $q->where('slug', 'super-admin'))
                     ->exists();

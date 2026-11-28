@@ -48,6 +48,7 @@ use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\Saas\SaasOnboardingController;
 use App\Http\Controllers\Saas\SaasWebhookController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
 use App\Http\Controllers\SuperAdmin\BillingController as SuperAdminBillingController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\PlanController as SuperAdminPlanController;
@@ -341,6 +342,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
 });
 
 // Platform Super Admin Panel (/super-admin)
+Route::prefix('super-admin')->name('super-admin.')->group(function () {
+    Route::get('/login', [SuperAdminAuthController::class, 'showLogin'])->middleware('guest:web')->name('login');
+    Route::post('/login', [SuperAdminAuthController::class, 'login'])->middleware(['guest:web', 'throttle:10,1'])->name('login.attempt');
+    Route::post('/logout', [SuperAdminAuthController::class, 'logout'])->middleware('auth:web')->name('logout');
+});
+
 Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active', 'super_admin'])->group(function () {
     Route::get('/', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
 

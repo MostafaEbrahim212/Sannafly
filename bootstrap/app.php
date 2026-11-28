@@ -48,7 +48,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'saas/webhooks/*',
         ]);
 
-        $middleware->redirectGuestsTo(fn (Request $request) => ($request->is('admin*') || $request->is('super-admin*')) ? '/admin/login' : '/login');
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('super-admin*')) {
+                return '/super-admin/login';
+            }
+
+            return $request->is('admin*') ? '/admin/login' : '/login';
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(function (Throwable $e): bool {
