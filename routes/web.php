@@ -26,6 +26,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ShippingZoneController;
 use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\SupportExportController;
@@ -148,6 +149,8 @@ Route::prefix('admin')->group(function () {
 // Secure Admin Dashboard
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permission:dashboard.access'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/setup', [SetupController::class, 'index'])->name('setup.index');
+    Route::post('/setup', [SetupController::class, 'update'])->middleware('demo.guard')->name('setup.update');
     Route::get('/help', [HelpController::class, 'index'])->name('help.index');
     Route::get('/help/videos', [HelpController::class, 'videos'])->name('help.videos');
     Route::get('/help/videos/stream/{filename}', [HelpController::class, 'streamVideo'])->name('help.videos.stream');
@@ -368,6 +371,7 @@ Route::prefix('saas')->name('saas.')->group(function () {
     Route::get('/pricing', [SaasOnboardingController::class, 'pricing'])->name('pricing');
     Route::get('/register', [SaasOnboardingController::class, 'showRegister'])->name('register');
     Route::post('/register', [SaasOnboardingController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/handoff/{user}', [SaasOnboardingController::class, 'handoff'])->name('handoff');
     Route::get('/invitations/{token}', [TeamInvitationController::class, 'showAccept'])->name('invitations.show');
     Route::post('/invitations/{token}', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
     Route::post('/webhooks/{driver}', [SaasWebhookController::class, 'handle'])->name('webhooks.handle');

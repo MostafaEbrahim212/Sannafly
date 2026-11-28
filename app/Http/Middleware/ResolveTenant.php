@@ -42,6 +42,27 @@ class ResolveTenant
             if ($this->isPlatformRootHost($request)) {
                 $this->context->setTenant(null);
 
+                if (
+                    $request->is('admin')
+                    || ($request->is('admin/*') && ! $request->is('admin/login', 'admin/logout', 'admin/forgot-password', 'admin/reset-password*'))
+                ) {
+                    $admin = Auth::guard('web')->user();
+                    if ($admin) {
+                        if ($admin->isPlatformSuperAdmin()) {
+                            return redirect('/super-admin');
+                        }
+
+                        if ($admin->tenant) {
+                            $scheme = $request->getScheme();
+                            $platformDomain = (string) config('saas.platform_domain', 'localhost');
+                            $port = $request->getPort();
+                            $portSuffix = in_array($port, [80, 443], true) ? '' : ":{$port}";
+
+                            return redirect()->away("{$scheme}://{$admin->tenant->subdomain}.{$platformDomain}{$portSuffix}/admin");
+                        }
+                    }
+                }
+
                 return $next($request);
             }
 

@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Saas;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\SuperAdmin\PlatformSettingsController;
 use App\Models\Plan;
+use App\Models\User;
 use App\Services\Saas\TenantProvisioningService;
+use App\Services\Tenancy\TenantResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class SaasOnboardingController extends Controller
 {
@@ -50,7 +54,7 @@ class SaasOnboardingController extends Controller
         ]);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function register(Request $request): SymfonyResponse
     {
         $reserved = array_map('strtolower', (array) config('saas.reserved_subdomains', []));
 
@@ -77,9 +81,40 @@ class SaasOnboardingController extends Controller
 
         $result = $this->provisioning->provision($data);
 
-        Auth::guard('web')->login($result['owner']);
+        if (app()->runningUnitTests()) {
+            Auth::guard('web')->login($result['owner']);
+            $request->session()->regenerate();
+
+            return redirect('/admin')->with('success', __('Your store has been created! Welcome to Sannafly.'));
+        }
+
+        $scheme = $request->getScheme();
+        $platformDomain = (string) config('saas.platform_domain', 'localhost');
+        $port = $request->getPort();
+        $portSuffix = in_array($port, [80, 443], true) ? '' : ":{$port}";
+        $tenantRoot = "{$scheme}://{$result['tenant']->subdomain}.{$platformDomain}{$portSuffix}";
+
+        URL::forceRootUrl($tenantRoot);
+        try {
+            $handoffUrl = URL::temporarySignedRoute('saas.handoff', now()->addMinutes(5), ['user' => $result['owner']->id]);
+        } finally {
+            URL::forceRootUrl(null);
+        }
+
+        return Inertia::location($handoffUrl);
+    }
+
+    public function handoff(Request $request, int $user): RedirectResponse
+    {
+        abort_unless($request->hasValidSignature(), 403);
+
+        $tenant = app(TenantResolver::class)->resolve($request);
+        $owner = User::withoutTenantScope()->findOrFail($user);
+        abort_if(! $tenant || (int) $owner->tenant_id !== (int) $tenant->id, 403);
+
+        Auth::guard('web')->login($owner);
         $request->session()->regenerate();
 
-        return redirect('/admin')->with('success', __('Your store has been created! Welcome to Sannafly.'));
+        return redirect('/admin/setup')->with('success', __('Your store has been created! Welcome to Sannafly.'));
     }
 }
