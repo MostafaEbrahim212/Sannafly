@@ -5,17 +5,18 @@ namespace App\Services\Saas;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Coupon;
-use App\Models\PaymentMethod;
 use App\Models\Plan;
 use App\Models\PriceType;
 use App\Models\Role;
-use App\Models\Setting;
 use App\Models\ShippingZone;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Models\ThemePreset;
 use App\Models\User;
+use App\Services\SettingsService;
 use App\Services\Tenancy\TenantContext;
+use Database\Seeders\RbacSeeder;
+use Database\Seeders\SettingsSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -81,12 +82,10 @@ class TenantProvisioningService
             ]);
 
             $owner = $this->tenantContext->runForTenant($tenant, function () use ($data, $tenant, $currency, $locale): User {
-                $superRole = Role::query()->firstOrCreate(
-                    ['slug' => 'super-admin'],
-                    ['name' => 'Super Admin', 'description' => 'Store Owner with full privileges']
-                );
-                Role::query()->firstOrCreate(['slug' => 'manager'], ['name' => 'Store Manager', 'description' => 'Manage catalog, orders, and customers']);
-                Role::query()->firstOrCreate(['slug' => 'staff'], ['name' => 'Staff Member', 'description' => 'Handle orders and catalog updates']);
+                app(RbacSeeder::class)->run();
+                app(SettingsSeeder::class)->run();
+
+                $superRole = Role::query()->where('slug', 'super-admin')->firstOrFail();
 
                 $owner = User::query()->create([
                     'name' => trim($data['owner_name']),
@@ -99,49 +98,24 @@ class TenantProvisioningService
                 $owner->roles()->sync([$superRole->id]);
                 $tenant->update(['owner_user_id' => $owner->id]);
 
-                $defaultSettings = [
+                $settings = app(SettingsService::class);
+                $overrides = [
                     'site_name' => $tenant->name,
                     'site_name_ar' => $tenant->name,
-                    'tagline' => 'Quality products curated for your everyday life',
-                    'tagline_ar' => 'منتجات مختارة بعناية لتناسب احتياجاتك اليومية',
+                    'brand_name' => $tenant->name,
+                    'brand_name_ar' => $tenant->name,
                     'currency' => $currency,
                     'default_locale' => $locale,
                     'contact_email' => $owner->email,
-                    'contact_phone' => '+20 100 000 0000',
-                    'primary_color' => '#0f766e',
-                    'accent_color' => '#f59e0b',
-                    'module_ecommerce' => '1',
-                    'show_prices' => '1',
-                    'announcement_enabled' => '1',
-                    'announcement_text' => 'Use code WELCOME10 for 10% off your first order!',
-                    'announcement_text_ar' => 'استخدم كود WELCOME10 واحصل على خصم 10% على طلبك الأول!',
                     'hero_title' => "Welcome to {$tenant->name}",
                     'hero_title_ar' => "مرحباً بكم في {$tenant->name}",
-                    'hero_subtitle' => 'Explore our latest collections, exclusive offers, and fast delivery.',
-                    'hero_subtitle_ar' => 'اكتشف أحدث التشكيلات والعروض الحصرية مع توصيل سريع لباب منزلك.',
-                    'hero_cta_text' => 'Shop Catalog',
-                    'hero_cta_text_ar' => 'تصفح الكتالوج',
                     'footer_text' => "© {$tenant->name}. Powered by Sannafly.",
                     'footer_text_ar' => "جميع الحقوق محفوظة © {$tenant->name}",
                 ];
 
-                foreach ($defaultSettings as $key => $val) {
-                    Setting::query()->updateOrCreate(
-                        ['key' => $key],
-                        ['value' => (string) $val, 'group' => 'general', 'type' => 'string', 'is_public' => true]
-                    );
+                foreach ($overrides as $key => $val) {
+                    $settings->set($key, (string) $val, 'general', 'string', true);
                 }
-
-                PaymentMethod::query()->firstOrCreate(
-                    ['code' => 'cod'],
-                    [
-                        'name' => 'Cash on Delivery',
-                        'name_ar' => 'الدفع عند الاستلام',
-                        'driver' => 'cod',
-                        'is_active' => true,
-                        'sort_order' => 1,
-                    ]
-                );
 
                 $this->seedStarterStoreData($owner);
 

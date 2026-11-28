@@ -130,7 +130,7 @@ class RbacSeeder extends Seeder
             );
         }
 
-        if (app()->runningUnitTests() && ! request()->is('install*')) {
+        if (app()->runningUnitTests() && ! request()->is('install*') && ! config('saas.mode', false)) {
             $admin = User::query()->firstOrCreate(
                 ['email' => 'admin@Sannafly.test'],
                 [
