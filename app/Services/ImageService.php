@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -30,6 +31,8 @@ class ImageService
 
         $uuid = Str::uuid()->toString();
         $disk = Storage::disk('public');
+        $tenantId = app(TenantContext::class)->id();
+        $scopedDir = $tenantId !== null ? "tenants/{$tenantId}/".ltrim($directory, '/') : ltrim($directory, '/');
 
         $image = $this->manager->decodePath($file->getRealPath());
         $image->scaleDown(width: $maxWidth);
@@ -37,13 +40,13 @@ class ImageService
         $width = $image->width();
         $height = $image->height();
 
-        $mainPath = "{$directory}/{$uuid}.webp";
+        $mainPath = "{$scopedDir}/{$uuid}.webp";
         $encodedMain = (string) $image->encodeUsingMediaType('image/webp', quality: $quality);
         $disk->put($mainPath, $encodedMain);
 
         $thumb = $this->manager->decodePath($file->getRealPath());
         $thumb->scaleDown(width: $thumbWidth);
-        $thumbPath = "{$directory}/thumbs/{$uuid}.webp";
+        $thumbPath = "{$scopedDir}/thumbs/{$uuid}.webp";
         $disk->put($thumbPath, (string) $thumb->encodeUsingMediaType('image/webp', quality: $quality));
 
         return [
@@ -59,7 +62,12 @@ class ImageService
     public function deleteFiles(array $paths): void
     {
         $disk = Storage::disk('public');
+        $tenantId = app(TenantContext::class)->id();
+
         foreach (array_filter($paths) as $path) {
+            if ($tenantId !== null && ! str_starts_with((string) $path, "tenants/{$tenantId}/")) {
+                continue;
+            }
             if ($disk->exists($path)) {
                 $disk->delete($path);
             }

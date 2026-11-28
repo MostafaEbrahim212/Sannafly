@@ -3,12 +3,20 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class SettingsService
 {
-    private const CACHE_KEY = 'catalogflow.settings.all';
+    private function cacheKey(): string
+    {
+        $tenantId = app(TenantContext::class)->id();
+
+        return $tenantId !== null
+            ? "catalogflow.settings.tenant.{$tenantId}"
+            : 'catalogflow.settings.all';
+    }
 
     public function get(string $key, mixed $default = null): mixed
     {
@@ -40,7 +48,7 @@ class SettingsService
             ]
         );
 
-        Cache::forget(self::CACHE_KEY);
+        Cache::forget($this->cacheKey());
     }
 
     /**
@@ -66,7 +74,7 @@ class SettingsService
         );
 
         if ($created->wasRecentlyCreated) {
-            Cache::forget(self::CACHE_KEY);
+            Cache::forget($this->cacheKey());
         }
     }
 
@@ -103,7 +111,7 @@ class SettingsService
             return [];
         }
 
-        return Cache::remember(self::CACHE_KEY, 300, function (): array {
+        return Cache::remember($this->cacheKey(), 300, function (): array {
             $rows = Setting::query()->get();
             $mapped = [];
             foreach ($rows as $row) {
@@ -121,7 +129,7 @@ class SettingsService
 
     public function clearCache(): void
     {
-        Cache::forget(self::CACHE_KEY);
+        Cache::forget($this->cacheKey());
     }
 
     private function castValue(?string $value, string $type): mixed

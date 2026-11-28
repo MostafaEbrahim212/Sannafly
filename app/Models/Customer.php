@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Auth\Passwords\CanResetPassword;
 use Illuminate\Contracts\Auth\CanResetPassword as CanResetPasswordContract;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 
 class Customer extends Authenticatable implements CanResetPasswordContract
 {
-    use CanResetPassword, HasFactory, Notifiable, SoftDeletes;
+    use BelongsToTenant, CanResetPassword, HasFactory, Notifiable, SoftDeletes;
 
     protected $fillable = [
         'name',
