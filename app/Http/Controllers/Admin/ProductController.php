@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Models\Attribute;
 use App\Models\Brand;
@@ -14,6 +15,8 @@ use App\Services\AuditLogger;
 use App\Services\ImageService;
 use App\Services\InventoryService;
 use App\Services\ProductService;
+use App\Services\Saas\QuotaService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +95,15 @@ class ProductController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $tenant = app(TenantContext::class)->getTenant();
+        if ($tenant !== null) {
+            try {
+                app(QuotaService::class)->assertWithinQuota($tenant, 'max_products');
+            } catch (QuotaExceededException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        }
+
         $data = $this->validateProduct($request);
         $images = $request->file('images', []);
         $variationImages = $request->file('variation_images', []);
@@ -101,6 +113,10 @@ class ProductController extends Controller
             is_array($images) ? $images : [],
             is_array($variationImages) ? $variationImages : []
         );
+
+        if ($tenant !== null) {
+            app(QuotaService::class)->forgetUsage($tenant, 'max_products');
+        }
 
         return redirect()->route('admin.products.edit', $product)->with('success', __('Product created successfully.'));
     }

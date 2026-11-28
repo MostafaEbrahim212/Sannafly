@@ -12,6 +12,8 @@ use App\Models\Product;
 use App\Models\ProductVariation;
 use App\Notifications\OrderStatusNotification;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Saas\QuotaService;
+use App\Services\Tenancy\TenantContext;
 use App\Support\Money;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -76,8 +78,13 @@ class OrderService
             throw new RuntimeException('Cart is empty.');
         }
 
+        $tenant = app(TenantContext::class)->getTenant();
+        if ($tenant !== null) {
+            app(QuotaService::class)->assertWithinQuota($tenant, 'max_orders_per_month');
+        }
+
         try {
-            return DB::transaction(function () use ($customerData, $cartItems, $paymentMethodId, $scopedKey, $couponCode) {
+            $order = DB::transaction(function () use ($customerData, $cartItems, $paymentMethodId, $scopedKey, $couponCode) {
                 $paymentMethod = PaymentMethod::query()->where('is_active', true)->findOrFail($paymentMethodId);
 
                 // Sort items by (product_id, variation_id) to acquire row locks in deterministic order and avoid deadlocks
@@ -272,6 +279,12 @@ class OrderService
 
                 return $order->load(['items', 'paymentMethod']);
             });
+
+            if ($tenant !== null) {
+                app(QuotaService::class)->forgetUsage($tenant, 'max_orders_per_month');
+            }
+
+            return $order;
         } catch (UniqueConstraintViolationException $e) {
             if ($scopedKey !== null) {
                 $existing = $this->findExistingByScopedKey($scopedKey);

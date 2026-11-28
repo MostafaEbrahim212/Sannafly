@@ -7,24 +7,24 @@
 - [x] Create `docs/SAAS_ANALYSIS.md`, `docs/SAAS_ROADMAP.md`, and `docs/DEVELOPMENT_LOG.md`
 
 ## Phase 1 — Tenancy Foundation
-- [ ] Add `config/saas.php` (`SAAS_MODE`, `SAAS_PLATFORM_DOMAIN`, `SAAS_DEFAULT_DOMAIN`, `SAAS_ALLOW_CUSTOM_DOMAINS`, `SAAS_TRIAL_DAYS`)
-- [ ] Create tenancy migrations (`tenants`, `tenant_domains`, `plans`, `plan_features`, `subscriptions`, `subscription_histories`, `subscription_payments`, `usage_records`)
-- [ ] Create Tenant models (`Tenant`, `TenantDomain`, `Plan`, `PlanFeature`, `Subscription`, `SubscriptionHistory`, `SubscriptionPayment`, `UsageRecord`)
-- [ ] Implement `TenantContext`, `TenantScope`, `BelongsToTenant`, and `ResolveTenant` middleware
-- [ ] Implement tenant-aware authentication checks & suspended/expired tenant handling
+- [x] Add `config/saas.php` (`SAAS_MODE`, `SAAS_PLATFORM_DOMAIN`, `SAAS_DEFAULT_DOMAIN`, `SAAS_ALLOW_CUSTOM_DOMAINS`, `SAAS_TRIAL_DAYS`)
+- [x] Create tenancy migrations (`tenants`, `tenant_domains`, `plans`, `plan_features`, `subscriptions`, `subscription_histories`, `subscription_payments`, `usage_records`)
+- [x] Create Tenant models (`Tenant`, `TenantDomain`, `Plan`, `PlanFeature`, `Subscription`, `SubscriptionHistory`, `SubscriptionPayment`, `UsageRecord`)
+- [x] Implement `TenantContext`, `TenantScope`, `BelongsToTenant`, and `ResolveTenant` middleware
+- [x] Implement tenant-aware authentication checks & suspended/expired tenant handling
 
 ## Phase 2 — Existing Modules Tenantization
-- [ ] Add `tenant_id` & composite unique indexes to tenant-owned tables
-- [ ] Apply `BelongsToTenant` across catalog, orders, customers, coupons, shipping, settings, presets, audit logs, imports
-- [ ] Scope `SettingsService` cache keys and `ImageService` storage paths (`tenants/{id}/...`)
-- [ ] Scope `CheckPermission` / `Role` / `User` per tenant
-- [ ] Add cross-tenant isolation tests
+- [x] Add `tenant_id` & composite unique indexes to tenant-owned tables
+- [x] Apply `BelongsToTenant` across catalog, orders, customers, coupons, shipping, settings, presets, audit logs, imports
+- [x] Scope `SettingsService` cache keys and `ImageService` storage paths (`tenants/{id}/...`)
+- [x] Scope `CheckPermission` / `Role` / `User` per tenant
+- [x] Add cross-tenant isolation tests
 
 ## Phase 3 — Plans, Subscriptions & Quota Enforcement
-- [ ] Implement `QuotaService` (products, monthly orders, staff, storage, custom domains)
-- [ ] Implement `SubscriptionService` (trials, renewals, expiration, grace periods, upgrades/downgrades, cancellation)
-- [ ] Add scheduled Artisan commands (`saas:process-subscriptions`) with idempotency
-- [ ] Enforce quotas in backend controllers/services with localized upgrade messages
+- [x] Implement `QuotaService` (products, monthly orders, staff, storage, custom domains)
+- [x] Implement `SubscriptionService` (trials, renewals, expiration, grace periods, upgrades/downgrades, cancellation)
+- [x] Add scheduled Artisan commands (`saas:process-subscriptions`) with idempotency
+- [x] Enforce quotas in backend controllers/services with localized upgrade messages
 
 ## Phase 4 — Super Admin Panel (`/super-admin`)
 - [ ] Separate `super_admin` middleware/authorization (`is_super_admin`)

@@ -8,3 +8,18 @@
   2. Composite unique indexes `(tenant_id, column)` needed on `products.sku`, `categories.slug`, `brands.slug`, `settings.key`, `coupons.code`, `users.email`, `customers.email`, `roles.slug`, and `theme_presets.slug` during Phase 2 so tenants do not collide.
   3. Cache isolation in `SettingsService` (`catalogflow.settings.tenant.{id}`) and storage isolation in `ImageService` (`tenants/{id}/...`).
 - **Next:** Begin Phase 1 — Tenancy Foundation (`config/saas.php`, migrations, models, `TenantContext`, `TenantScope`, `BelongsToTenant`, `ResolveTenant`).
+
+
+## Phase 1 — Tenancy Foundation (Committed `d666775`)
+- Added `config/saas.php`, tenancy migrations (`tenants`, `tenant_domains`, `plans`, `plan_features`, `subscriptions`, `subscription_histories`, `subscription_payments`, `usage_records`), Eloquent models, `TenantContext`, `TenantScope`, `BelongsToTenant`, `TenantResolver`, and `ResolveTenant` middleware.
+- Verified with Pint + 219 Pest tests passing.
+
+## Phase 2 — Existing Modules Tenantization (Committed `9aa5e01`)
+- Added `tenant_id` & composite unique indexes to 29 tenant-owned tables and applied `BelongsToTenant` across 28 models.
+- Scoped `SettingsService` cache keys (`catalogflow.settings.tenant.{id}`) and `ImageService` storage paths (`tenants/{id}/...`) with cross-tenant deletion protection.
+- Verified with Pint + 220 Pest tests passing (`SaasTenantIsolationTest`).
+
+## Phase 3 — Plans, Subscriptions & Quota Enforcement
+- Added `QuotaExceededException`, `QuotaService`, `SubscriptionService`, `saas:process-subscriptions` command, and `SaasPlansSeeder` (`starter`, `growth`, `enterprise`).
+- Enforced `max_products` (`ProductController::store`), `max_staff` (`UserController::store` + tenant-scoped email uniqueness), and `max_orders_per_month` (`OrderService::placeOrder`).
+- Verified with `SaasPlansQuotasAndLifecycleTest`, Pint, and full Pest suite.
