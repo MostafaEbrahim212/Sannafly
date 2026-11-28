@@ -9,6 +9,13 @@ interface Props {
     plans: any[];
 }
 
+const METRIC_LABELS: Record<string, { ar: string; en: string }> = {
+    max_products: { ar: 'المنتجات', en: 'Products' },
+    max_orders_per_month: { ar: 'الطلبات الشهرية', en: 'Monthly Orders' },
+    max_staff: { ar: 'فريق العمل', en: 'Staff Accounts' },
+    max_custom_domains: { ar: 'النطاقات الخاصة', en: 'Custom Domains' },
+};
+
 export default function Show({ tenant, usage, plans }: Props) {
     const { locale } = useTranslation();
     const ar = locale === 'ar';
@@ -49,7 +56,7 @@ export default function Show({ tenant, usage, plans }: Props) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {Object.entries(usage).map(([metric, info]) => (
                     <div key={metric} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <div className="text-xs font-medium text-slate-500">{metric}</div>
+                        <div className="text-xs font-medium text-slate-500">{METRIC_LABELS[metric]?.[ar ? 'ar' : 'en'] ?? metric}</div>
                         <div className="mt-1 text-xl font-bold">
                             {info.used} / {info.unlimited ? (ar ? 'غير محدود' : '∞') : info.limit}
                         </div>

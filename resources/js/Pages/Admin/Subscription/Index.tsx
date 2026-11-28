@@ -11,6 +11,13 @@ interface Props {
     manualBankInstructions: string;
 }
 
+const METRIC_LABELS: Record<string, { ar: string; en: string }> = {
+    max_products: { ar: 'المنتجات', en: 'Products' },
+    max_orders_per_month: { ar: 'الطلبات الشهرية', en: 'Monthly Orders' },
+    max_staff: { ar: 'فريق العمل', en: 'Staff Accounts' },
+    max_custom_domains: { ar: 'النطاقات الخاصة', en: 'Custom Domains' },
+};
+
 export default function Index({ tenant, usage, plans, payments, manualBankInstructions }: Props) {
     const { locale } = useTranslation();
     const ar = locale === 'ar';
@@ -42,7 +49,7 @@ export default function Index({ tenant, usage, plans, payments, manualBankInstru
                         const pct = info.unlimited || info.limit <= 0 ? 0 : Math.min(100, Math.round((info.used / info.limit) * 100));
                         return (
                             <div key={metric} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                                <div className="text-xs font-medium text-slate-500">{metric}</div>
+                                <div className="text-xs font-medium text-slate-500">{METRIC_LABELS[metric]?.[ar ? 'ar' : 'en'] ?? metric}</div>
                                 <div className="mt-1 text-lg font-bold">
                                     {info.used} / {info.unlimited ? '∞' : info.limit}
                                 </div>
