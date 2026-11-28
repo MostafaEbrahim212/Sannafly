@@ -184,8 +184,12 @@ class TenantProvisioningService
         }
 
         PriceType::query()->firstOrCreate(
-            ['slug' => 'retail'],
-            ['name' => 'Retail', 'name_ar' => 'سعر التجزئة', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]
+            ['slug' => 'regular'],
+            ['name' => 'Regular Price', 'name_ar' => 'السعر الأساسي', 'is_default' => true, 'is_active' => true, 'sort_order' => 1]
+        );
+        PriceType::query()->firstOrCreate(
+            ['slug' => 'sale'],
+            ['name' => 'Sale Price', 'name_ar' => 'سعر العرض / الخصم', 'is_default' => false, 'is_active' => true, 'sort_order' => 2]
         );
 
         ShippingZone::query()->firstOrCreate(
