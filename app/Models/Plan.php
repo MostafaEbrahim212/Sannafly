@@ -42,6 +42,11 @@ class Plan extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    public function tenants(): HasMany
+    {
+        return $this->hasMany(Tenant::class);
+    }
+
     public function featureValue(string $key, mixed $default = null): mixed
     {
         $feature = $this->relationLoaded('features')

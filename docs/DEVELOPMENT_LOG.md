@@ -23,3 +23,8 @@
 - Added `QuotaExceededException`, `QuotaService`, `SubscriptionService`, `saas:process-subscriptions` command, and `SaasPlansSeeder` (`starter`, `growth`, `enterprise`).
 - Enforced `max_products` (`ProductController::store`), `max_staff` (`UserController::store` + tenant-scoped email uniqueness), and `max_orders_per_month` (`OrderService::placeOrder`).
 - Verified with `SaasPlansQuotasAndLifecycleTest`, Pint, and full Pest suite.
+
+## Phase 4 — Super Admin Panel (`/super-admin`)
+- Added `EnsureSuperAdmin` (`super_admin` middleware alias) and `/super-admin` routes (`DashboardController`, `TenantController`, `PlanController`, `BillingController`, `PlatformSettingsController`).
+- Built bilingual AR/EN + Dark/Light Super Admin UI under `resources/js/Layouts/SuperAdminLayout.tsx` and `resources/js/Pages/SuperAdmin/*`.
+- Verified with Pint, `tsc --noEmit`, and `SaasSuperAdminTest`.

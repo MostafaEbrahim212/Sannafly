@@ -27,10 +27,10 @@
 - [x] Enforce quotas in backend controllers/services with localized upgrade messages
 
 ## Phase 4 — Super Admin Panel (`/super-admin`)
-- [ ] Separate `super_admin` middleware/authorization (`is_super_admin`)
-- [ ] Super Admin Dashboard (real tenant counts, active/trial/suspended/expired, actual collected subscription revenue)
-- [ ] Tenant management CRUD, activate/suspend/archive, plan switching, manual extensions
-- [ ] Plan & feature management UI + Billing & Platform settings UI
+- [x] Separate `super_admin` middleware/authorization (`is_super_admin`)
+- [x] Super Admin Dashboard (real tenant counts, active/trial/suspended/expired, actual collected subscription revenue)
+- [x] Tenant management CRUD, activate/suspend/archive, plan switching, manual extensions
+- [x] Plan & feature management UI + Billing & Platform settings UI
 
 ## Phase 5 — Self-Service Onboarding & SaaS Landing
 - [ ] SaaS Landing & Pricing page

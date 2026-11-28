@@ -42,6 +42,11 @@ use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\SuperAdmin\BillingController as SuperAdminBillingController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\PlanController as SuperAdminPlanController;
+use App\Http\Controllers\SuperAdmin\PlatformSettingsController as SuperAdminPlatformSettingsController;
+use App\Http\Controllers\SuperAdmin\TenantController as SuperAdminTenantController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureNotInstalled;
 use Illuminate\Support\Facades\Route;
@@ -310,4 +315,30 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->middleware(['permission:products.edit', 'demo.guard'])->name('reviews.destroy');
     Route::get('/policies', [PolicyController::class, 'index'])->middleware('permission:settings.manage')->name('policies.index');
     Route::post('/policies', [PolicyController::class, 'update'])->middleware(['permission:settings.manage', 'demo.guard'])->name('policies.update');
+});
+
+// Platform Super Admin Panel (/super-admin)
+Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active', 'super_admin'])->group(function () {
+    Route::get('/', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/tenants', [SuperAdminTenantController::class, 'index'])->name('tenants.index');
+    Route::post('/tenants', [SuperAdminTenantController::class, 'store'])->name('tenants.store');
+    Route::get('/tenants/{tenant}', [SuperAdminTenantController::class, 'show'])->name('tenants.show');
+    Route::put('/tenants/{tenant}', [SuperAdminTenantController::class, 'update'])->name('tenants.update');
+    Route::post('/tenants/{tenant}/suspend', [SuperAdminTenantController::class, 'suspend'])->name('tenants.suspend');
+    Route::post('/tenants/{tenant}/activate', [SuperAdminTenantController::class, 'activate'])->name('tenants.activate');
+    Route::post('/tenants/{tenant}/archive', [SuperAdminTenantController::class, 'archive'])->name('tenants.archive');
+    Route::post('/tenants/{tenant}/change-plan', [SuperAdminTenantController::class, 'changePlan'])->name('tenants.change-plan');
+    Route::post('/tenants/{tenant}/extend', [SuperAdminTenantController::class, 'extend'])->name('tenants.extend');
+
+    Route::get('/plans', [SuperAdminPlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans', [SuperAdminPlanController::class, 'store'])->name('plans.store');
+    Route::put('/plans/{plan}', [SuperAdminPlanController::class, 'update'])->name('plans.update');
+
+    Route::get('/billing', [SuperAdminBillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing/{payment}/approve', [SuperAdminBillingController::class, 'approve'])->name('billing.approve');
+    Route::post('/billing/{payment}/reject', [SuperAdminBillingController::class, 'reject'])->name('billing.reject');
+
+    Route::get('/settings', [SuperAdminPlatformSettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SuperAdminPlatformSettingsController::class, 'update'])->name('settings.update');
 });

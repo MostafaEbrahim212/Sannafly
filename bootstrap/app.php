@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\DemoModeGuard;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequestContextMiddleware;
@@ -39,13 +40,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => CheckPermission::class,
             'active' => EnsureUserIsActive::class,
             'demo.guard' => DemoModeGuard::class,
+            'super_admin' => EnsureSuperAdmin::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
             'payments/callback/*',
+            'saas/webhooks/*',
         ]);
 
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin*') ? '/admin/login' : '/login');
+        $middleware->redirectGuestsTo(fn (Request $request) => ($request->is('admin*') || $request->is('super-admin*')) ? '/admin/login' : '/login');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(function (Throwable $e): bool {
