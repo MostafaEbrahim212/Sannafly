@@ -28,3 +28,8 @@
 - Added `EnsureSuperAdmin` (`super_admin` middleware alias) and `/super-admin` routes (`DashboardController`, `TenantController`, `PlanController`, `BillingController`, `PlatformSettingsController`).
 - Built bilingual AR/EN + Dark/Light Super Admin UI under `resources/js/Layouts/SuperAdminLayout.tsx` and `resources/js/Pages/SuperAdmin/*`.
 - Verified with Pint, `tsc --noEmit`, and `SaasSuperAdminTest`.
+
+## Phase 5 & 6 — Self-Service Onboarding, SaaS Landing & Verified Billing Webhooks
+- Added `TenantProvisioningService`, `SaasOnboardingController` (`/saas/pricing`, `/saas/register`), and React pages `Saas/Pricing.tsx` and `Saas/Register.tsx`.
+- Added `SaasPaymentGatewayInterface`, `SaasBillingService`, and `SaasWebhookController` (`/saas/webhooks/{driver}`) with HMAC-SHA256 signature verification and idempotent transaction locking.
+- Verified with Pint, `tsc --noEmit`, and `SaasOnboardingAndBillingTest`.

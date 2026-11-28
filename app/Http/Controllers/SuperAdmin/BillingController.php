@@ -52,7 +52,7 @@ class BillingController extends Controller
             ]);
 
             if ($locked->tenant && $locked->plan) {
-                $cycle = (string) data_get($locked->meta, 'billing_cycle', 'monthly');
+                $cycle = (string) data_get($locked->payload, 'billing_cycle', 'monthly');
                 $this->subscriptions->activatePaidSubscription($locked->tenant, $locked->plan, $cycle);
             }
         });

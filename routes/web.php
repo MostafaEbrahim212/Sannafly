@@ -41,6 +41,8 @@ use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\ProductReviewController;
+use App\Http\Controllers\Saas\SaasOnboardingController;
+use App\Http\Controllers\Saas\SaasWebhookController;
 use App\Http\Controllers\StorefrontController;
 use App\Http\Controllers\SuperAdmin\BillingController as SuperAdminBillingController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -341,4 +343,12 @@ Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active'
 
     Route::get('/settings', [SuperAdminPlatformSettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SuperAdminPlatformSettingsController::class, 'update'])->name('settings.update');
+});
+
+// Public SaaS Landing, Self-Service Onboarding & Verified Billing Webhooks
+Route::prefix('saas')->name('saas.')->group(function () {
+    Route::get('/pricing', [SaasOnboardingController::class, 'pricing'])->name('pricing');
+    Route::get('/register', [SaasOnboardingController::class, 'showRegister'])->name('register');
+    Route::post('/register', [SaasOnboardingController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
+    Route::post('/webhooks/{driver}', [SaasWebhookController::class, 'handle'])->name('webhooks.handle');
 });

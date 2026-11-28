@@ -33,13 +33,13 @@
 - [x] Plan & feature management UI + Billing & Platform settings UI
 
 ## Phase 5 — Self-Service Onboarding & SaaS Landing
-- [ ] SaaS Landing & Pricing page
-- [ ] Transactional merchant registration & store provisioning (`TenantProvisioningService`)
-- [ ] Automatic role, settings, and trial initialization with rollback safety
+- [x] SaaS Landing & Pricing page
+- [x] Transactional merchant registration & store provisioning (`TenantProvisioningService`)
+- [x] Automatic role, settings, and trial initialization with rollback safety
 
 ## Phase 6 — Billing & Payment Gateways
-- [ ] Modular SaaS subscription billing gateway abstraction (Manual Bank Transfer + Paymob/Fawry/Stripe config)
-- [ ] Webhook signature verification, idempotency, and verified-only subscription activation
+- [x] Modular SaaS subscription billing gateway abstraction (Manual Bank Transfer + Paymob/Fawry/Stripe config)
+- [x] Webhook signature verification, idempotency, and verified-only subscription activation
 
 ## Phase 7 — Tenant Dashboard & Team Management
 - [ ] Tenant Subscription, Usage & Upgrade UI inside `/admin`

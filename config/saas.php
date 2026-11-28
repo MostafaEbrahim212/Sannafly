@@ -23,4 +23,10 @@ return [
         'cdn',
         'static',
     ],
+
+    'webhooks' => [
+        'paymob' => ['secret' => env('SAAS_WEBHOOK_SECRET_PAYMOB', '')],
+        'stripe' => ['secret' => env('SAAS_WEBHOOK_SECRET_STRIPE', '')],
+        'fawry' => ['secret' => env('SAAS_WEBHOOK_SECRET_FAWRY', '')],
+    ],
 ];

@@ -96,7 +96,7 @@ it('allows platform super admin to manage tenants, plans, billing approvals, and
         'currency' => 'EGP',
         'gateway' => 'manual_bank',
         'status' => 'pending',
-        'meta' => ['billing_cycle' => 'monthly'],
+        'payload' => ['billing_cycle' => 'monthly'],
     ]);
 
     $this->actingAs($superAdmin)->post("/super-admin/billing/{$payment->id}/approve")->assertRedirect();
