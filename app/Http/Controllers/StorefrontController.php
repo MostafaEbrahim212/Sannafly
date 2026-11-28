@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Plan;
 use App\Models\Product;
 use App\Models\ProductInquiry;
 use App\Models\ProductPrice;
 use App\Services\InstallerService;
 use App\Services\RealtimeNotificationService;
 use App\Services\SettingsService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -28,6 +30,14 @@ class StorefrontController extends Controller
     {
         if (! app()->runningUnitTests() && ! ($this->installer ?? app(InstallerService::class))->isInstalled()) {
             return redirect()->route('install.index');
+        }
+
+        if (config('saas.mode', false) && app(TenantContext::class)->getTenant() === null) {
+            return Inertia::render('Saas/Pricing', [
+                'plans' => Plan::query()->where('is_active', true)->with('features')->orderBy('sort_order')->get(),
+                'platformDomain' => config('saas.platform_domain', 'localhost'),
+                'trialDays' => (int) config('saas.trial_days', 14),
+            ]);
         }
         $featured = Product::query()
             ->where('status', 'published')

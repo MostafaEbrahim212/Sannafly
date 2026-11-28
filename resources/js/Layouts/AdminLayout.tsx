@@ -59,11 +59,12 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ title, children }: AdminLayoutProps) {
-    const { auth, flash, settings } = usePage<PageProps>().props;
+    const pageProps = usePage<PageProps>().props as any;
+    const { auth, flash, settings } = pageProps;
+    const saasMode = Boolean(pageProps.saasMode);
     const { t, can, locale, dir } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [alertsOpen, setAlertsOpen] = useState(false);
-    const pageProps = usePage<PageProps>().props as any;
     const initialAlerts = pageProps.adminAlerts as
         | { total: number; pending_orders: number; review_orders: number; low_stock: number }
         | null
@@ -182,6 +183,19 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                 { label: t('settings'), href: '/admin/settings', icon: Settings, perm: 'settings.view' },
             ],
         },
+        ...(saasMode
+            ? [
+                  {
+                      key: 'saas',
+                      title: locale === 'ar' ? 'إدارة الاشتراك (SaaS)' : 'Store Plan & Domains',
+                      items: [
+                          { label: locale === 'ar' ? 'الاشتراك والاستهلاك' : 'Subscription & Usage', href: '/admin/subscription', icon: CreditCard, perm: 'settings.manage' },
+                          { label: locale === 'ar' ? 'النطاقات الخاصة' : 'Custom Domains', href: '/admin/domains', icon: Globe, perm: 'settings.manage' },
+                          { label: locale === 'ar' ? 'دعوات فريق العمل' : 'Team Invitations', href: '/admin/team/invitations', icon: Users, perm: 'users.view' },
+                      ],
+                  },
+              ]
+            : []),
         {
             key: 'system',
             title: locale === 'ar' ? 'النظام والأمان' : 'System & Security',

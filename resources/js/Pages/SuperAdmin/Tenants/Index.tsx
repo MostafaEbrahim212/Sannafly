@@ -154,7 +154,15 @@ export default function Index({ tenants, plans, filters }: Props) {
                                 <td className="px-4 py-3 text-slate-500">{t.custom_domain || t.subdomain}</td>
                                 <td className="px-4 py-3">{ar ? t.plan?.name_ar || t.plan?.name : t.plan?.name}</td>
                                 <td className="px-4 py-3 capitalize">{t.status}</td>
-                                <td className="px-4 py-3 text-end">
+                                <td className="px-4 py-3 text-end space-x-3">
+                                    <a
+                                        href={typeof window !== 'undefined' ? `${window.location.protocol}//${t.custom_domain || `${t.subdomain}.${window.location.hostname}`}${window.location.port ? `:${window.location.port}` : ''}` : '#'}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-sky-600 hover:underline"
+                                    >
+                                        {ar ? 'فتح المتجر' : 'Open Store'}
+                                    </a>
                                     <Link href={`/super-admin/tenants/${t.id}`} className="text-emerald-600 hover:underline">
                                         {ar ? 'التفاصيل' : 'Manage'}
                                     </Link>

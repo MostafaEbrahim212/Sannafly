@@ -58,6 +58,14 @@ export default function SuperAdminLayout({ title, children }: SuperAdminLayoutPr
                     </nav>
 
                     <div className="mt-auto border-t border-slate-800 p-4 text-xs text-slate-400">
+                        <div className="mb-3 flex flex-col gap-1.5 border-b border-slate-800 pb-3">
+                            <Link href="/" className="text-slate-300 hover:text-white">
+                                {locale === 'ar' ? '← الصفحة الرئيسية للمنصة' : '← Platform Home'}
+                            </Link>
+                            <Link href="/saas/register" className="text-emerald-400 hover:text-emerald-300">
+                                {locale === 'ar' ? '+ صفحة تسجيل متجر جديد' : '+ Public Store Signup'}
+                            </Link>
+                        </div>
                         <div className="font-medium text-slate-200">{auth?.user?.name}</div>
                         <div className="truncate">{auth?.user?.email}</div>
                         <Link
