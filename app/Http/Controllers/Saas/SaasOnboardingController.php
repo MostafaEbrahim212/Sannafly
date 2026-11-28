@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Saas;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\SuperAdmin\PlatformSettingsController;
 use App\Models\Plan;
 use App\Services\Saas\TenantProvisioningService;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,7 @@ class SaasOnboardingController extends Controller
             'plans' => $plans,
             'platformDomain' => config('saas.platform_domain', 'localhost'),
             'trialDays' => (int) config('saas.trial_days', 14),
+            'landing' => PlatformSettingsController::getLandingConfig(),
         ]);
     }
 

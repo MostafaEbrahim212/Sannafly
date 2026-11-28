@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\SuperAdmin\PlatformSettingsController;
 use App\Models\Attribute;
 use App\Models\Brand;
 use App\Models\Category;
@@ -37,6 +38,7 @@ class StorefrontController extends Controller
                 'plans' => Plan::query()->where('is_active', true)->with('features')->orderBy('sort_order')->get(),
                 'platformDomain' => config('saas.platform_domain', 'localhost'),
                 'trialDays' => (int) config('saas.trial_days', 14),
+                'landing' => PlatformSettingsController::getLandingConfig(),
             ]);
         }
         $featured = Product::query()
