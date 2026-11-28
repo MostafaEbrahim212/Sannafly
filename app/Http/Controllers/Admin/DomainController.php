@@ -51,6 +51,11 @@ class DomainController extends Controller
             return back()->with('error', __('Custom domains are disabled on this platform.'));
         }
 
+        $tenant->loadMissing('plan.features');
+        if ($tenant->plan && ! $tenant->plan->hasFeature('custom_domains')) {
+            return back()->with('error', __('Custom domains are not included in your current plan. Upgrade your plan to unlock custom domains.'));
+        }
+
         try {
             $this->quotas->assertWithinQuota($tenant, 'max_custom_domains');
         } catch (QuotaExceededException $e) {

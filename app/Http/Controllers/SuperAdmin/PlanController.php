@@ -5,6 +5,7 @@ namespace App\Http\Controllers\SuperAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\PlanFeature;
+use App\Services\Saas\QuotaService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,11 @@ class PlanController extends Controller
 
             $plan->update($data);
             $this->syncFeatures($plan, $features);
+        });
+
+        $quotas = app(QuotaService::class);
+        $plan->tenants()->each(function ($tenant) use ($quotas): void {
+            $quotas->forgetUsage($tenant);
         });
 
         return back()->with('success', __('Plan updated successfully.'));
