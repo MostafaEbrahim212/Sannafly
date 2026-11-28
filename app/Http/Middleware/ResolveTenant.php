@@ -85,6 +85,10 @@ class ResolveTenant
         $host = strtolower(trim($request->getHost()));
         $platformDomain = strtolower(trim((string) config('saas.platform_domain', 'localhost')));
 
+        if ($platformDomain === 'localhost' && $host === '127.0.0.1') {
+            return true;
+        }
+
         return $host === $platformDomain || $host === "www.{$platformDomain}";
     }
 }

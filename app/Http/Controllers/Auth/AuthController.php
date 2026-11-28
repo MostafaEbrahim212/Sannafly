@@ -75,7 +75,9 @@ class AuthController extends Controller
 
         $this->audit->log('auth.login', 'User', $user->id, null, null, $user, $request);
 
-        return redirect()->intended('/admin');
+        $defaultTarget = $user->isPlatformSuperAdmin() ? '/super-admin' : '/admin';
+
+        return redirect()->intended($defaultTarget);
     }
 
     public function logout(Request $request): RedirectResponse
