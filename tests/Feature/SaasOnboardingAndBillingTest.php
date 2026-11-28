@@ -1,11 +1,17 @@
 <?php
 
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\PaymentMethod;
 use App\Models\Plan;
+use App\Models\Product;
 use App\Models\Setting;
+use App\Models\ShippingZone;
 use App\Models\SubscriptionPayment;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
+use App\Models\ThemePreset;
 use App\Models\User;
 use App\Services\Saas\Billing\SaasBillingService;
 use App\Services\Tenancy\TenantContext;
@@ -59,7 +65,13 @@ it('renders pricing and registration pages and provisions a new tenant atomicall
     app(TenantContext::class)->runForTenant($tenant, function (): void {
         expect(User::query()->count())->toBe(1)
             ->and(Setting::query()->where('key', 'site_name')->value('value'))->toBe('Nile Crafts')
-            ->and(PaymentMethod::query()->where('code', 'cod')->exists())->toBeTrue();
+            ->and(PaymentMethod::query()->where('code', 'cod')->exists())->toBeTrue()
+            ->and(Category::query()->count())->toBe(4)
+            ->and(Brand::query()->count())->toBe(3)
+            ->and(ThemePreset::query()->count())->toBe(3)
+            ->and(ShippingZone::query()->count())->toBe(2)
+            ->and(Coupon::query()->where('code', 'WELCOME10')->exists())->toBeTrue()
+            ->and(Product::query()->count())->toBe(0);
     });
 });
 
