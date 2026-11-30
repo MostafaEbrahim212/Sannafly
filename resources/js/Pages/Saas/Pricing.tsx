@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import React, { useEffect, useState } from 'react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowRight, Check, Globe, Layers, ShieldCheck, Sparkles, Store, Users, X, Zap } from 'lucide-react';
+import ThemeToggle from '@/Components/ThemeToggle';
+import { useColorMode } from '@/lib/colorMode';
 import { useTranslation } from '@/lib/i18n';
 
 interface LandingConfig {
@@ -37,8 +39,14 @@ const FEATURE_LABELS: Record<string, { ar: string; en: string }> = {
 
 export default function Pricing({ plans, trialDays, landing = {} }: Props) {
     const { locale, dir } = useTranslation();
+    const { mode, isDark, setMode } = useColorMode();
     const ar = locale === 'ar';
     const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
+
+    useEffect(() => {
+        document.documentElement.dir = dir;
+        document.documentElement.lang = locale;
+    }, [dir, locale]);
 
     const accent = landing.accent_color || '#10b981';
     const brandName = landing.platform_name || 'Sannafly Cloud';
@@ -54,10 +62,6 @@ export default function Pricing({ plans, trialDays, landing = {} }: Props) {
     const ctaText = ar
         ? landing.cta_primary_ar || 'ابدأ تجربتك المجانية'
         : landing.cta_primary_en || 'Start Free Trial';
-
-    const switchLang = () => {
-        router.post('/locale', { locale: ar ? 'en' : 'ar' }, { preserveScroll: true });
-    };
 
     const formatFeature = (f: { key: string; value: string }) => {
         const label = FEATURE_LABELS[f.key]?.[ar ? 'ar' : 'en'] ?? f.key;
@@ -110,16 +114,19 @@ export default function Pricing({ plans, trialDays, landing = {} }: Props) {
                         <span>{brandName}</span>
                     </Link>
 
-                    <div className="flex items-center gap-3 text-sm">
-                        <button
-                            type="button"
-                            onClick={switchLang}
+                    <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                        <a
+                            href={`/locale/${ar ? 'en' : 'ar'}`}
                             className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/10"
                         >
                             {ar ? 'English' : 'العربية'}
-                        </button>
-                        <Link href="/admin/login" className="rounded-lg px-3.5 py-2 text-slate-300 hover:text-white">
-                            {ar ? 'تسجيل الدخول' : 'Sign In'}
+                        </a>
+                        <ThemeToggle mode={mode} isDark={isDark} onChange={setMode} locale={locale} variant="compact" />
+                        <Link href="/admin/login" className="rounded-lg px-3 py-2 text-slate-300 hover:text-white">
+                            {ar ? 'دخول التجار' : 'Merchant Login'}
+                        </Link>
+                        <Link href="/super-admin/login" className="rounded-lg px-3 py-2 text-slate-400 hover:text-white">
+                            {ar ? 'إدارة المنصة' : 'Super Admin'}
                         </Link>
                         <Link
                             href="/saas/register"

@@ -1,11 +1,19 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { Languages, ShieldCheck } from 'lucide-react';
+import ThemeToggle from '@/Components/ThemeToggle';
+import { useColorMode } from '@/lib/colorMode';
 import { useTranslation } from '@/lib/i18n';
 
 export default function Login() {
     const { locale, dir } = useTranslation();
+    const { mode, isDark, setMode } = useColorMode();
     const ar = locale === 'ar';
+
+    useEffect(() => {
+        document.documentElement.dir = dir;
+        document.documentElement.lang = locale;
+    }, [dir, locale]);
 
     const form = useForm({
         email: '',
@@ -19,9 +27,19 @@ export default function Login() {
     };
 
     return (
-        <div dir={dir} className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-slate-100">
+        <div dir={dir} className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             <Head title={ar ? 'دخول إدارة المنصة — Super Admin' : 'Super Admin Login — Sannafly'} />
-            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-8 shadow-2xl">
+            <div className="mb-4 flex items-center gap-2">
+                <a
+                    href={`/locale/${ar ? 'en' : 'ar'}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                    <Languages className="h-3.5 w-3.5" />
+                    <span>{ar ? 'English' : 'العربية'}</span>
+                </a>
+                <ThemeToggle mode={mode} isDark={isDark} onChange={setMode} locale={locale} variant="segmented" />
+            </div>
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-2xl dark:border-white/10 dark:bg-slate-900">
                 <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white">
                         <ShieldCheck className="h-5 w-5" />

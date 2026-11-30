@@ -1,5 +1,5 @@
 import React, { PropsWithChildren, useEffect, useState } from 'react';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { Building2, CreditCard, Globe, Languages, Layers, LayoutDashboard, LogOut, Menu, Settings, X } from 'lucide-react';
 import ThemeToggle from '@/Components/ThemeToggle';
 import { useColorMode } from '@/lib/colorMode';
@@ -21,10 +21,6 @@ export default function SuperAdminLayout({ title, children }: SuperAdminLayoutPr
         document.documentElement.dir = dir;
         document.documentElement.lang = locale;
     }, [dir, locale]);
-
-    const toggleLocale = () => {
-        router.post('/locale', { locale: locale === 'ar' ? 'en' : 'ar' }, { preserveScroll: true });
-    };
 
     const nav = [
         { href: '/super-admin', label: locale === 'ar' ? 'لوحة المنصة' : 'Overview', icon: LayoutDashboard, exact: true },
@@ -117,14 +113,13 @@ export default function SuperAdminLayout({ title, children }: SuperAdminLayoutPr
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                            <button
-                                type="button"
-                                onClick={toggleLocale}
+                            <a
+                                href={`/locale/${locale === 'ar' ? 'en' : 'ar'}`}
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                             >
                                 <Languages className="h-3.5 w-3.5" />
                                 <span>{locale === 'ar' ? 'English' : 'العربية'}</span>
-                            </button>
+                            </a>
 
                             <ThemeToggle mode={mode} isDark={isDark} onChange={setMode} locale={locale} variant="segmented" />
                         </div>
