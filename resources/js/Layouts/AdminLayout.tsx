@@ -146,6 +146,7 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
             title: locale === 'ar' ? 'الرئيسية والكتالوج' : 'Overview & Catalog',
             items: [
                 { label: t('dashboard'), href: '/admin', icon: LayoutDashboard, perm: 'dashboard.access' },
+                { label: locale === 'ar' ? 'مساعد الذكاء الاصطناعي' : 'AI Assistant', href: '/admin/ai', icon: Sparkles, perm: 'dashboard.access' },
                 { label: t('products'), href: '/admin/products', icon: Package, perm: 'products.view' },
                 { label: t('categories'), href: '/admin/categories', icon: FolderTree, perm: 'categories.view' },
                 { label: t('brands'), href: '/admin/brands', icon: Tag, perm: 'brands.manage' },

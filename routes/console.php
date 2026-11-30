@@ -15,3 +15,7 @@ Schedule::command('orders:expire-unpaid')
 Schedule::command('saas:process-subscriptions')
     ->hourly()
     ->withoutOverlapping();
+
+Schedule::command('ai:run-automations')
+    ->hourly()
+    ->withoutOverlapping();

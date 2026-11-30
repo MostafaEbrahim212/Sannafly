@@ -1,6 +1,6 @@
 import React, { PropsWithChildren, useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Building2, CreditCard, Globe, Languages, Layers, LayoutDashboard, LogOut, Menu, Settings, X } from 'lucide-react';
+import { Bot, Building2, CreditCard, Globe, Languages, Layers, LayoutDashboard, LogOut, Menu, Settings, Sparkles, X } from 'lucide-react';
 import ThemeToggle from '@/Components/ThemeToggle';
 import { useColorMode } from '@/lib/colorMode';
 import { useTranslation } from '@/lib/i18n';
@@ -27,6 +27,8 @@ export default function SuperAdminLayout({ title, children }: SuperAdminLayoutPr
         { href: '/super-admin/tenants', label: locale === 'ar' ? 'المتاجر' : 'Tenants', icon: Building2 },
         { href: '/super-admin/plans', label: locale === 'ar' ? 'الباقات' : 'Plans', icon: Layers },
         { href: '/super-admin/billing', label: locale === 'ar' ? 'الفواتير والمدفوعات' : 'Billing', icon: CreditCard },
+        { href: '/super-admin/ai', label: locale === 'ar' ? 'مركز الذكاء الاصطناعي' : 'AI Control Center', icon: Sparkles },
+        { href: '/super-admin/ai/copilot', label: locale === 'ar' ? 'المساعد التنفيذي' : 'AI Copilot', icon: Bot },
         { href: '/super-admin/settings', label: locale === 'ar' ? 'إعدادات المنصة' : 'Platform Settings', icon: Settings },
     ];
 

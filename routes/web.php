@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AiAssistantController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\AuditLogController;
@@ -47,7 +48,9 @@ use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\ProductReviewController;
 use App\Http\Controllers\Saas\SaasOnboardingController;
 use App\Http\Controllers\Saas\SaasWebhookController;
+use App\Http\Controllers\Storefront\AiShoppingController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\SuperAdmin\AiControlCenterController;
 use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
 use App\Http\Controllers\SuperAdmin\BillingController as SuperAdminBillingController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
@@ -342,6 +345,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::post('/domains/{domain}/verify', [DomainController::class, 'verify'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.verify');
     Route::post('/domains/{domain}/primary', [DomainController::class, 'makePrimary'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.primary');
     Route::delete('/domains/{domain}', [DomainController::class, 'destroy'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.destroy');
+
+    // Merchant AI Workspace & Marketing / Knowledge / Approvals
+    Route::get('/ai', [AiAssistantController::class, 'index'])->name('ai.index');
+    Route::post('/ai/chat', [AiAssistantController::class, 'chat'])->middleware('throttle:30,1')->name('ai.chat');
+    Route::get('/ai/conversations/{conversation}', [AiAssistantController::class, 'showConversation'])->name('ai.conversations.show');
+    Route::patch('/ai/conversations/{conversation}', [AiAssistantController::class, 'updateConversation'])->name('ai.conversations.update');
+    Route::delete('/ai/conversations/{conversation}', [AiAssistantController::class, 'destroyConversation'])->name('ai.conversations.destroy');
+    Route::post('/ai/approvals/{approval}/approve', [AiAssistantController::class, 'approve'])->name('ai.approvals.approve');
+    Route::post('/ai/approvals/{approval}/reject', [AiAssistantController::class, 'reject'])->name('ai.approvals.reject');
+    Route::post('/ai/knowledge', [AiAssistantController::class, 'storeKnowledge'])->name('ai.knowledge.store');
+    Route::delete('/ai/knowledge/{source}', [AiAssistantController::class, 'destroyKnowledge'])->name('ai.knowledge.destroy');
+    Route::post('/ai/storefront-settings', [AiAssistantController::class, 'updateStorefrontSettings'])->middleware('permission:settings.manage')->name('ai.storefront-settings');
 });
 
 // Platform Super Admin Panel (/super-admin)
@@ -374,6 +389,27 @@ Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active'
 
     Route::get('/settings', [SuperAdminPlatformSettingsController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SuperAdminPlatformSettingsController::class, 'update'])->name('settings.update');
+
+    // Super Admin AI Control Center & Copilot
+    Route::get('/ai', [AiControlCenterController::class, 'index'])->name('ai.index');
+    Route::get('/ai/copilot', [AiControlCenterController::class, 'copilot'])->name('ai.copilot');
+    Route::post('/ai/providers', [AiControlCenterController::class, 'storeProvider'])->name('ai.providers.store');
+    Route::post('/ai/providers/{provider}/test', [AiControlCenterController::class, 'testProvider'])->name('ai.providers.test');
+    Route::patch('/ai/providers/{provider}/toggle', [AiControlCenterController::class, 'toggleProvider'])->name('ai.providers.toggle');
+    Route::patch('/ai/agents/{agent}', [AiControlCenterController::class, 'updateAgent'])->name('ai.agents.update');
+    Route::post('/ai/chat', [AiControlCenterController::class, 'chat'])->middleware('throttle:45,1')->name('ai.chat');
+    Route::post('/ai/approvals/{approval}/approve', [AiControlCenterController::class, 'approve'])->name('ai.approvals.approve');
+    Route::post('/ai/approvals/{approval}/reject', [AiControlCenterController::class, 'reject'])->name('ai.approvals.reject');
+    Route::post('/ai/knowledge', [AiControlCenterController::class, 'storeKnowledge'])->name('ai.knowledge.store');
+    Route::delete('/ai/knowledge/{source}', [AiControlCenterController::class, 'destroyKnowledge'])->name('ai.knowledge.destroy');
+    Route::post('/ai/automations', [AiControlCenterController::class, 'storeAutomation'])->name('ai.automations.store');
+    Route::post('/ai/automations/{automation}/run', [AiControlCenterController::class, 'runAutomation'])->name('ai.automations.run');
+});
+
+// Customer Storefront AI Assistant
+Route::prefix('ai/storefront')->name('storefront.ai.')->group(function () {
+    Route::get('/config', [AiShoppingController::class, 'config'])->name('config');
+    Route::post('/chat', [AiShoppingController::class, 'chat'])->middleware('throttle:20,1')->name('chat');
 });
 
 // Public SaaS Landing, Self-Service Onboarding & Verified Billing Webhooks

@@ -6,6 +6,7 @@ import { useColorMode } from '@/lib/colorMode';
 import { applyThemeSettings } from '@/lib/theme';
 import { useRealtimeFeed, type RealtimeNotificationItem } from '@/lib/useRealtime';
 import BrandLogo from '@/Components/BrandLogo';
+import StorefrontAIWidget from '@/Components/AI/StorefrontAIWidget';
 import ThemeToggle from '@/Components/ThemeToggle';
 import type { PageProps } from '@/types';
 
@@ -546,6 +547,7 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
                     </button>
                 </div>
             )}
+            <StorefrontAIWidget locale={locale} />
         </div>
     );
 }
