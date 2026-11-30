@@ -115,6 +115,11 @@ class SaasOnboardingController extends Controller
         Auth::guard('web')->login($owner);
         $request->session()->regenerate();
 
-        return redirect('/admin/setup')->with('success', __('Your store has been created! Welcome to Sannafly.'));
+        $target = (string) $request->query('to', '/admin/setup');
+        if (! str_starts_with($target, '/admin')) {
+            $target = '/admin';
+        }
+
+        return redirect($target)->with('success', __('Welcome back!'));
     }
 }

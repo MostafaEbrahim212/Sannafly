@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthController extends Controller
 {
@@ -26,7 +29,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request): SymfonyResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
@@ -74,6 +77,32 @@ class AuthController extends Controller
         ])->save();
 
         $this->audit->log('auth.login', 'User', $user->id, null, null, $user, $request);
+
+        if (
+            config('saas.mode', false)
+            && ! app()->runningUnitTests()
+            && ! $user->isPlatformSuperAdmin()
+            && app(TenantContext::class)->getTenant() === null
+            && $user->tenant
+        ) {
+            $scheme = $request->getScheme();
+            $platformDomain = (string) config('saas.platform_domain', 'localhost');
+            $port = $request->getPort();
+            $portSuffix = in_array($port, [80, 443], true) ? '' : ":{$port}";
+            $tenantRoot = "{$scheme}://{$user->tenant->subdomain}.{$platformDomain}{$portSuffix}";
+
+            URL::forceRootUrl($tenantRoot);
+            try {
+                $handoffUrl = URL::temporarySignedRoute('saas.handoff', now()->addMinutes(5), [
+                    'user' => $user->id,
+                    'to' => '/admin',
+                ]);
+            } finally {
+                URL::forceRootUrl(null);
+            }
+
+            return Inertia::location($handoffUrl);
+        }
 
         $defaultTarget = $user->isPlatformSuperAdmin() ? '/super-admin' : '/admin';
 
