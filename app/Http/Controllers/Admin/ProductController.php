@@ -272,11 +272,19 @@ class ProductController extends Controller
 
     private function validateProduct(Request $request, ?Product $product = null): array
     {
+        $tenant = app(TenantContext::class)->getTenant();
+        $slugUnique = Rule::unique('products', 'slug')
+            ->ignore($product?->id)
+            ->when($tenant !== null, fn ($r) => $r->where('tenant_id', $tenant->id));
+        $skuUnique = Rule::unique('products', 'sku')
+            ->ignore($product?->id)
+            ->when($tenant !== null, fn ($r) => $r->where('tenant_id', $tenant->id));
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'name_ar' => ['nullable', 'string', 'max:255'],
-            'slug' => ['nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($product?->id)],
-            'sku' => ['required', 'string', 'max:100', Rule::unique('products', 'sku')->ignore($product?->id)],
+            'slug' => ['nullable', 'string', 'max:255', $slugUnique],
+            'sku' => ['required', 'string', 'max:100', $skuUnique],
             'barcode' => ['nullable', 'string', 'max:100'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'brand_id' => ['nullable', 'integer', 'exists:brands,id'],

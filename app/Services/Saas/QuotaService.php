@@ -35,26 +35,30 @@ class QuotaService
         $period = $this->periodFor($metric);
         $cacheKey = "saas.usage.{$tenant->id}.{$metric}.{$period}";
 
-        return Cache::remember($cacheKey, 60, function () use ($tenant, $metric, $period): int {
-            $count = match ($metric) {
-                'max_products' => Product::withoutTenantScope()->where('tenant_id', $tenant->id)->count(),
-                'max_orders_per_month' => Order::withoutTenantScope()
-                    ->where('tenant_id', $tenant->id)
-                    ->whereYear('created_at', now()->year)
-                    ->whereMonth('created_at', now()->month)
-                    ->count(),
-                'max_staff' => User::withoutTenantScope()->where('tenant_id', $tenant->id)->count(),
-                'max_custom_domains' => TenantDomain::query()->where('tenant_id', $tenant->id)->count(),
-                default => 0,
-            };
+        return Cache::remember($cacheKey, 60, fn (): int => $this->liveUsage($tenant, $metric));
+    }
 
-            UsageRecord::query()->updateOrCreate(
-                ['tenant_id' => $tenant->id, 'metric' => $metric, 'period' => $period],
-                ['used' => $count]
-            );
+    public function liveUsage(Tenant $tenant, string $metric): int
+    {
+        $period = $this->periodFor($metric);
+        $count = match ($metric) {
+            'max_products' => Product::withoutTenantScope()->where('tenant_id', $tenant->id)->count(),
+            'max_orders_per_month' => Order::withoutTenantScope()
+                ->where('tenant_id', $tenant->id)
+                ->whereYear('created_at', now()->year)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
+            'max_staff' => User::withoutTenantScope()->where('tenant_id', $tenant->id)->count(),
+            'max_custom_domains' => TenantDomain::query()->where('tenant_id', $tenant->id)->count(),
+            default => 0,
+        };
 
-            return $count;
-        });
+        UsageRecord::query()->updateOrCreate(
+            ['tenant_id' => $tenant->id, 'metric' => $metric, 'period' => $period],
+            ['used' => $count]
+        );
+
+        return $count;
     }
 
     public function canConsume(Tenant $tenant, string $metric, int $increment = 1): bool
@@ -74,7 +78,7 @@ class QuotaService
             return;
         }
 
-        $used = $this->currentUsage($tenant, $metric);
+        $used = $this->liveUsage($tenant, $metric);
         if (($used + $increment) > $limit) {
             $label = match ($metric) {
                 'max_products' => app()->getLocale() === 'ar' ? 'المنتجات' : 'products',
@@ -107,7 +111,7 @@ class QuotaService
     {
         $summary = [];
         foreach (self::METRICS as $metric) {
-            $used = $this->currentUsage($tenant, $metric);
+            $used = $this->liveUsage($tenant, $metric);
             $limit = $this->limitFor($tenant, $metric);
             $summary[$metric] = [
                 'used' => $used,

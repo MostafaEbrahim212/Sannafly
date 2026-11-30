@@ -41,9 +41,16 @@ class OrderStatusNotification extends Notification implements ShouldQueue
             $mail->line("Your order **{$this->order->order_number}** status is now **".strtoupper($this->order->status).'**.');
         }
 
+        $trackingUrl = url("/orders/confirmation/{$this->order->order_number}");
+        if (config('saas.mode', false) && $this->order->tenant) {
+            $host = $this->order->tenant->custom_domain
+                ?: $this->order->tenant->subdomain.'.'.config('saas.platform_domain', 'localhost');
+            $trackingUrl = "https://{$host}/orders/confirmation/{$this->order->order_number}";
+        }
+
         $mail->line('Total: '.Money::toGateway((string) $this->order->grand_total)." {$this->order->currency}")
             ->line('Payment Status: '.ucfirst($this->order->payment_status))
-            ->action('Track Your Order', url("/orders/confirmation/{$this->order->order_number}"))
+            ->action('Track Your Order', $trackingUrl)
             ->line('Thank you for shopping with us!');
 
         return $mail;

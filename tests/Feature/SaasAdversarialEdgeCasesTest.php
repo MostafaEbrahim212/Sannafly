@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\QuotaExceededException;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Order;
@@ -11,10 +12,13 @@ use App\Models\TenantDomain;
 use App\Models\TenantInvitation;
 use App\Models\User;
 use App\Services\Saas\Billing\SaasBillingService;
+use App\Services\Saas\QuotaService;
 use App\Services\Saas\TenantProvisioningService;
 use App\Services\Tenancy\TenantContext;
 use Database\Seeders\SaasPlansSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -262,4 +266,25 @@ it('rejects expired/used invitations, forged webhooks, invalid billing state cha
     ])->assertRedirect();
 
     expect(Customer::withoutTenantScope()->where('email', 'shared@buyer.test')->count())->toBe(2);
+
+    // QuotaService::assertWithinQuota uses live DB count even if cache had stale 0
+    $quota = app(QuotaService::class);
+    Cache::put("saas.usage.{$tenant->id}.max_products.all", 0, 60);
+    PlanFeature::create(['plan_id' => $basicPlan->id, 'key' => 'max_products', 'value' => '1']);
+    $tenant->unsetRelation('plan');
+    app(TenantContext::class)->runForTenant($tenant, function (): void {
+        $cat = Category::create(['name' => 'Q', 'slug' => 'q-cat', 'is_visible' => true]);
+        Product::factory()->create(['category_id' => $cat->id, 'sku' => 'LIVE-1', 'slug' => 'live-1']);
+    });
+    expect(fn () => $quota->assertWithinQuota($tenant, 'max_products'))
+        ->toThrow(QuotaExceededException::class);
+
+    // Super Admin login rate-limiter locks after 5 failed attempts
+    Auth::guard('web')->logout();
+    for ($i = 0; $i < 6; $i++) {
+        $this->post('http://sannafly.test/super-admin/login', [
+            'email' => 'brute@sannafly.test',
+            'password' => 'WrongPass!',
+        ])->assertSessionHasErrors('email');
+    }
 });

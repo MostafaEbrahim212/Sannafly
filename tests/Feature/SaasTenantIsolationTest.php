@@ -98,3 +98,47 @@ it('isolates products, categories, orders, customers, coupons, settings, and sto
     });
     Storage::disk('public')->assertExists($pathA);
 });
+
+it('allows two different tenants to create products with the same SKU and slug via HTTP', function (): void {
+    config([
+        'saas.mode' => true,
+        'saas.platform_domain' => 'sannafly.test',
+    ]);
+
+    $tenantA = Tenant::create(['name' => 'Alpha', 'slug' => 'alpha-sku', 'subdomain' => 'alpha-sku', 'status' => 'active']);
+    $tenantB = Tenant::create(['name' => 'Beta', 'slug' => 'beta-sku', 'subdomain' => 'beta-sku', 'status' => 'active']);
+
+    $context = app(TenantContext::class);
+    $ownerA = $context->runForTenant($tenantA, function (): User {
+        $role = Role::create(['name' => 'Super Admin', 'slug' => 'super-admin']);
+        $u = User::factory()->create(['email' => 'a@sku.test', 'status' => 'active']);
+        $u->roles()->sync([$role->id]);
+
+        return $u;
+    });
+    $ownerB = $context->runForTenant($tenantB, function (): User {
+        $role = Role::create(['name' => 'Super Admin', 'slug' => 'super-admin']);
+        $u = User::factory()->create(['email' => 'b@sku.test', 'status' => 'active']);
+        $u->roles()->sync([$role->id]);
+
+        return $u;
+    });
+
+    $this->actingAs($ownerA)->post('http://alpha-sku.sannafly.test/admin/products', [
+        'name' => 'Same Item',
+        'sku' => 'SAME-SKU-99',
+        'slug' => 'same-item',
+        'status' => 'published',
+        'visibility' => 'public',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    $this->actingAs($ownerB)->post('http://beta-sku.sannafly.test/admin/products', [
+        'name' => 'Same Item',
+        'sku' => 'SAME-SKU-99',
+        'slug' => 'same-item',
+        'status' => 'published',
+        'visibility' => 'public',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(Product::withoutTenantScope()->where('sku', 'SAME-SKU-99')->count())->toBe(2);
+});

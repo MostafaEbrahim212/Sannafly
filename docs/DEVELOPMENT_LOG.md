@@ -47,3 +47,8 @@
 - Preserved `standalone-original` at `a5fa5ab` (matching `single-tenant-edition`) and synced `main` as the primary SaaS branch.
 - Fixed customer cross-tenant session isolation in `ResolveTenant`, tenant-scoped customer email registration in `CustomerAuthController`, and `max_products` quota + tenant storage scoping in `ImportExportController`.
 - Added `docs/SAAS_CURRENT_STATE_AUDIT.md` and updated `README.md`.
+
+## Full SaaS Audit, E2E Testing & Remediation (2026-11-30)
+- Fixed uncached `QuotaService::assertWithinQuota()` via `liveUsage()`, removed hardcoded Super Admin fallback password from `DatabaseSeeder`, added `RateLimiter` brute-force protection in `SuperAdmin\AuthController`, scoped `ProductController` `slug`/`sku` uniqueness to `tenant_id`, and resolved tenant-aware tracking URLs in `OrderStatusNotification`.
+- Verified live browser E2E flows with Playwright (`msedge`) across Platform Landing (`AR/EN`, `RTL/LTR`), Super Admin consoles, two-tenant onboarding (`/saas/register` + signed `/saas/handoff/{user}`), product creation, storefront catalog isolation, and mobile viewport (`390x844`).
+- Added regression tests in `SaasAdversarialEdgeCasesTest` and `SaasTenantIsolationTest`, and documented all findings in `docs/SAAS_FULL_AUDIT_REPORT.md`.

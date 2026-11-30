@@ -15,12 +15,19 @@ class DatabaseSeeder extends Seeder
                 SaasPlansSeeder::class,
             ]);
 
-            if (! User::withoutTenantScope()->where('is_super_admin', true)->exists()) {
+            $email = env('SAAS_SUPER_ADMIN_EMAIL');
+            $password = env('SAAS_SUPER_ADMIN_PASSWORD');
+
+            if (
+                is_string($email) && $email !== ''
+                && is_string($password) && $password !== ''
+                && ! User::withoutTenantScope()->where('is_super_admin', true)->exists()
+            ) {
                 $super = new User;
                 $super->forceFill([
-                    'name' => 'Sannafly Super Admin',
-                    'email' => env('SAAS_SUPER_ADMIN_EMAIL', 'super@sannafly.com'),
-                    'password' => Hash::make(env('SAAS_SUPER_ADMIN_PASSWORD', 'Sannafly@2026!')),
+                    'name' => 'Platform Super Admin',
+                    'email' => strtolower(trim($email)),
+                    'password' => Hash::make($password),
                     'status' => 'active',
                     'is_super_admin' => true,
                     'tenant_id' => null,
