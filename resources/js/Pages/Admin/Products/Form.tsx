@@ -25,7 +25,12 @@ interface ProductFormProps {
     categories: Category[];
     brands: Brand[];
     priceTypes: PriceType[];
-    attributes: Array<{ id: number; name: string; options: Array<{ id: number; value: string; color_hex?: string | null }> }>;
+    attributes: Array<{
+        id: number;
+        name: string;
+        name_ar?: string | null;
+        options: Array<{ id: number; value: string; value_ar?: string | null; color_hex?: string | null }>;
+    }>;
 }
 
 export default function ProductForm({ product, categories, brands, priceTypes, attributes }: ProductFormProps) {

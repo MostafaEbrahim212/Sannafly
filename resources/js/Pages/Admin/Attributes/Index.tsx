@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
-import { Plus, Sliders, X } from 'lucide-react';
+import { Edit3, Plus, Sliders, X } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useTranslation } from '@/lib/i18n';
 
@@ -15,6 +15,20 @@ export default function AttributesIndex({ attributes }: { attributes: any[] }) {
     const ar = locale === 'ar';
     const form = useForm({ name: '', name_ar: '', type: 'select' });
     const [optionInputs, setOptionInputs] = useState<Record<number, OptionDraft>>({});
+    const [editingAttrId, setEditingAttrId] = useState<number | null>(null);
+    const [editAttrData, setEditAttrData] = useState({ name: '', name_ar: '', type: 'select' });
+
+    const startEditAttr = (attr: any) => {
+        setEditingAttrId(attr.id);
+        setEditAttrData({ name: attr.name ?? '', name_ar: attr.name_ar ?? '', type: attr.type ?? 'select' });
+    };
+
+    const saveEditAttr = (e: React.FormEvent, attrId: number) => {
+        e.preventDefault();
+        router.put(`/admin/attributes/${attrId}`, editAttrData, {
+            onSuccess: () => setEditingAttrId(null),
+        });
+    };
 
     const submitAttr = (e: React.FormEvent) => {
         e.preventDefault();
@@ -127,7 +141,7 @@ export default function AttributesIndex({ attributes }: { attributes: any[] }) {
                                 key={attr.id}
                                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900"
                             >
-                                <div className="mb-3 flex items-center justify-between">
+                                <div className="mb-3 flex items-center justify-between gap-2">
                                     <div className="flex items-center gap-2 text-sm font-bold">
                                         <Sliders className="h-4 w-4 text-teal-600" />
                                         <span>{localized(attr.name, attr.name_ar)}</span>
@@ -137,10 +151,52 @@ export default function AttributesIndex({ attributes }: { attributes: any[] }) {
                                             </span>
                                         )}
                                     </div>
-                                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                                        {t(`attr_${attr.type}`, attr.type)}
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => (editingAttrId === attr.id ? setEditingAttrId(null) : startEditAttr(attr))}
+                                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                                        >
+                                            <Edit3 className="h-3 w-3" />
+                                            <span>{ar ? 'تعديل' : 'Edit'}</span>
+                                        </button>
+                                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                            {t(`attr_${attr.type}`, attr.type)}
+                                        </span>
+                                    </div>
                                 </div>
+
+                                {editingAttrId === attr.id && (
+                                    <form onSubmit={(e) => saveEditAttr(e, attr.id)} className="mb-4 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-4 dark:border-slate-700 dark:bg-slate-950">
+                                        <input
+                                            type="text"
+                                            placeholder={ar ? 'الاسم (إنجليزي)' : 'Name (EN)'}
+                                            value={editAttrData.name}
+                                            onChange={(e) => setEditAttrData((prev) => ({ ...prev, name: e.target.value }))}
+                                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                                            required
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder={ar ? 'الاسم (عربي)' : 'Name (AR)'}
+                                            value={editAttrData.name_ar}
+                                            onChange={(e) => setEditAttrData((prev) => ({ ...prev, name_ar: e.target.value }))}
+                                            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                                        />
+                                        <select
+                                            value={editAttrData.type}
+                                            onChange={(e) => setEditAttrData((prev) => ({ ...prev, type: e.target.value }))}
+                                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-900"
+                                        >
+                                            <option value="select">{t('attr_select')}</option>
+                                            <option value="color">{t('attr_color')}</option>
+                                            <option value="text">{t('attr_text')}</option>
+                                        </select>
+                                        <button type="submit" className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">
+                                            {ar ? 'حفظ' : 'Save'}
+                                        </button>
+                                    </form>
+                                )}
 
                                 <div className="mb-4 flex flex-wrap gap-2">
                                     {attr.options?.map((opt: any) => (

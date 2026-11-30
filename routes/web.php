@@ -197,6 +197,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
 
     Route::get('/attributes', [AttributeController::class, 'index'])->middleware('permission:products.edit')->name('attributes.index');
     Route::post('/attributes', [AttributeController::class, 'store'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.store');
+    Route::put('/attributes/{attribute}', [AttributeController::class, 'update'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.update');
     Route::post('/attributes/quick', [AttributeController::class, 'quickStore'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.quick');
     Route::post('/attributes/{attribute}/options', [AttributeController::class, 'storeOption'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.options.store');
     Route::delete('/attribute-options/{option}', [AttributeController::class, 'destroyOption'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.options.destroy');

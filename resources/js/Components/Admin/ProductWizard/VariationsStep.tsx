@@ -16,7 +16,8 @@ export interface VariationRow {
 interface AttributeItem {
     id: number;
     name: string;
-    options: Array<{ id: number; value: string; color_hex?: string | null }>;
+    name_ar?: string | null;
+    options: Array<{ id: number; value: string; value_ar?: string | null; color_hex?: string | null }>;
 }
 
 interface VariationsStepProps {
@@ -49,7 +50,9 @@ export default function VariationsStep({
     const [attributes, setAttributes] = useState<AttributeItem[]>(initialAttributes);
     const [selectedOptions, setSelectedOptions] = useState<Record<number, number[]>>({});
     const [newAttrName, setNewAttrName] = useState('');
+    const [newAttrNameAr, setNewAttrNameAr] = useState('');
     const [newAttrOptions, setNewAttrOptions] = useState('');
+    const [newAttrOptionsAr, setNewAttrOptionsAr] = useState('');
     const [creatingAttr, setCreatingAttr] = useState(false);
 
     const toggleOption = (attrId: number, optId: number) => {
@@ -63,9 +66,12 @@ export default function VariationsStep({
     const createQuickAttribute = async () => {
         const name = newAttrName.trim();
         const opts = newAttrOptions
-            .split(',')
+            .split(/[,،]/)
             .map((s) => s.trim())
             .filter(Boolean);
+        const optsAr = newAttrOptionsAr
+            .split(/[,،]/)
+            .map((s) => s.trim());
 
         if (!name || opts.length === 0) return;
 
@@ -79,7 +85,12 @@ export default function VariationsStep({
                     'X-CSRF-TOKEN': csrf,
                     Accept: 'application/json',
                 },
-                body: JSON.stringify({ name, options: opts }),
+                body: JSON.stringify({
+                    name,
+                    name_ar: newAttrNameAr.trim() || null,
+                    options: opts,
+                    options_ar: optsAr,
+                }),
             });
 
             if (res.ok) {
@@ -94,7 +105,9 @@ export default function VariationsStep({
                     [created.id]: created.options.map((o) => o.id),
                 }));
                 setNewAttrName('');
+                setNewAttrNameAr('');
                 setNewAttrOptions('');
+                setNewAttrOptionsAr('');
             }
         } finally {
             setCreatingAttr(false);
@@ -232,28 +245,42 @@ export default function VariationsStep({
 
                         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700">
                             <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
-                                {locale === 'ar' ? 'إضافة خاصية جديدة بسرعة (مثال: اللون ← أسود، أبيض)' : 'Quick-Add Attribute (e.g. Color → Black, White, Red)'}
+                                {locale === 'ar' ? 'إضافة خاصية جديدة بسرعة (عربي وإنجليزي)' : 'Quick-Add Attribute (EN & AR)'}
                             </div>
-                            <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                                 <input
                                     type="text"
-                                    placeholder={locale === 'ar' ? 'اسم الخاصية (مثل: المقاس)' : 'Attribute name (e.g. Size)'}
+                                    placeholder={locale === 'ar' ? 'اسم الخاصية EN (Size)' : 'Attribute EN (e.g. Size)'}
                                     value={newAttrName}
                                     onChange={(e) => setNewAttrName(e.target.value)}
-                                    className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white sm:w-48"
+                                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900"
                                 />
                                 <input
                                     type="text"
-                                    placeholder={locale === 'ar' ? 'القيم مفصولة بفاصلة: S, M, L' : 'Options comma-separated: S, M, L'}
+                                    placeholder={locale === 'ar' ? 'اسم الخاصية AR (المقاس)' : 'Attribute AR (optional)'}
+                                    value={newAttrNameAr}
+                                    onChange={(e) => setNewAttrNameAr(e.target.value)}
+                                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={locale === 'ar' ? 'القيم EN: S, M, L' : 'Options EN: S, M, L'}
                                     value={newAttrOptions}
                                     onChange={(e) => setNewAttrOptions(e.target.value)}
-                                    className="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white flex-1"
+                                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900"
+                                />
+                                <input
+                                    type="text"
+                                    placeholder={locale === 'ar' ? 'القيم AR: صغير، وسط، كبير' : 'Options AR (comma-separated)'}
+                                    value={newAttrOptionsAr}
+                                    onChange={(e) => setNewAttrOptionsAr(e.target.value)}
+                                    className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm bg-white dark:bg-slate-900"
                                 />
                                 <button
                                     type="button"
                                     disabled={creatingAttr}
                                     onClick={createQuickAttribute}
-                                    className="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-50"
+                                    className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50"
                                 >
                                     {creatingAttr ? '...' : locale === 'ar' ? '+ إضافة' : '+ Add Attribute'}
                                 </button>
@@ -264,7 +291,9 @@ export default function VariationsStep({
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {attributes.map((attr) => (
                                     <div key={attr.id} className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                                        <div className="text-xs font-bold uppercase text-slate-500 mb-2">{attr.name}</div>
+                                        <div className="text-xs font-bold uppercase text-slate-500 mb-2">
+                                            {locale === 'ar' && attr.name_ar ? attr.name_ar : attr.name}
+                                        </div>
                                         <div className="flex flex-wrap gap-1.5">
                                             {attr.options.map((opt) => {
                                                 const active = (selectedOptions[attr.id] || []).includes(opt.id);
@@ -276,10 +305,10 @@ export default function VariationsStep({
                                                         className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                                                             active
                                                                 ? 'bg-teal-700 text-white border-teal-700'
-                                                                : 'bg-white dark:bg-slate-800 border-slate-200 hover:border-teal-500'
+                                                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-teal-500'
                                                         }`}
                                                     >
-                                                        {opt.value}
+                                                        {locale === 'ar' && opt.value_ar ? opt.value_ar : opt.value}
                                                     </button>
                                                 );
                                             })}

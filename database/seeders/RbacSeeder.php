@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -130,7 +131,7 @@ class RbacSeeder extends Seeder
             );
         }
 
-        if (app()->runningUnitTests() && ! request()->is('install*') && ! config('saas.mode', false)) {
+        if (app()->runningUnitTests() && ! request()->is('install*') && app(TenantContext::class)->getTenant() === null) {
             $admin = User::query()->firstOrCreate(
                 ['email' => 'admin@Sannafly.test'],
                 [
