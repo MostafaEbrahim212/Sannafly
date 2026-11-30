@@ -2,11 +2,14 @@
 
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\DemoModeGuard;
+use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequestContextMiddleware;
+use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Models\User;
 use App\Support\ErrorLogger;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [
             RequestContextMiddleware::class,
+            ResolveTenant::class,
         ]);
 
         $middleware->web(append: [
@@ -37,13 +41,34 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => CheckPermission::class,
             'active' => EnsureUserIsActive::class,
             'demo.guard' => DemoModeGuard::class,
+            'super_admin' => EnsureSuperAdmin::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [
             'payments/callback/*',
+            'saas/webhooks/*',
         ]);
 
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin*') ? '/admin/login' : '/login');
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('super-admin*')) {
+                return '/super-admin/login';
+            }
+
+            return $request->is('admin*') ? '/admin/login' : '/login';
+        });
+
+        $middleware->redirectUsersTo(function (Request $request) {
+            $user = $request->user('web');
+            if ($user instanceof User && $user->isPlatformSuperAdmin()) {
+                return '/super-admin';
+            }
+
+            if ($request->is('admin*') || $request->is('super-admin*')) {
+                return '/admin';
+            }
+
+            return '/';
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->report(function (Throwable $e): bool {

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\Saas\QuotaService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,9 +60,21 @@ class UserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $tenant = app(TenantContext::class)->getTenant();
+        if ($tenant !== null) {
+            try {
+                app(QuotaService::class)->assertWithinQuota($tenant, 'max_staff');
+            } catch (QuotaExceededException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        }
+
+        $emailUniqueRule = Rule::unique('users', 'email')
+            ->when($tenant !== null, fn ($rule) => $rule->where('tenant_id', $tenant->id));
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', $emailUniqueRule],
             'phone' => ['nullable', 'string', 'max:30'],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
             'password' => ['required', Password::min(8)->mixedCase()->numbers()],
@@ -93,14 +108,23 @@ class UserController extends Controller
             return $user;
         });
 
+        if ($tenant !== null) {
+            app(QuotaService::class)->forgetUsage($tenant, 'max_staff');
+        }
+
         return back()->with('success', __('User created successfully.'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $tenant = app(TenantContext::class)->getTenant();
+        $emailUniqueRule = Rule::unique('users', 'email')
+            ->ignore($user->id)
+            ->when($tenant !== null, fn ($rule) => $rule->where('tenant_id', $tenant->id));
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', $emailUniqueRule],
             'phone' => ['nullable', 'string', 'max:30'],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
             'password' => ['nullable', Password::min(8)->mixedCase()->numbers()],

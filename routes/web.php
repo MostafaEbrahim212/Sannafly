@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DemoModeController;
+use App\Http\Controllers\Admin\DomainController;
 use App\Http\Controllers\Admin\HelpController;
 use App\Http\Controllers\Admin\ImportExportController;
 use App\Http\Controllers\Admin\InquiryController;
@@ -25,11 +26,14 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SetupController;
 use App\Http\Controllers\Admin\ShippingZoneController;
+use App\Http\Controllers\Admin\SubscriptionController;
 use App\Http\Controllers\Admin\SupportExportController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\SystemLogController;
 use App\Http\Controllers\Admin\SystemToolsController;
+use App\Http\Controllers\Admin\TeamInvitationController;
 use App\Http\Controllers\Admin\ThemePresetController;
 use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\UserController;
@@ -41,7 +45,15 @@ use App\Http\Controllers\CustomerNotificationController;
 use App\Http\Controllers\CustomerProfileController;
 use App\Http\Controllers\InstallerController;
 use App\Http\Controllers\ProductReviewController;
+use App\Http\Controllers\Saas\SaasOnboardingController;
+use App\Http\Controllers\Saas\SaasWebhookController;
 use App\Http\Controllers\StorefrontController;
+use App\Http\Controllers\SuperAdmin\AuthController as SuperAdminAuthController;
+use App\Http\Controllers\SuperAdmin\BillingController as SuperAdminBillingController;
+use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
+use App\Http\Controllers\SuperAdmin\PlanController as SuperAdminPlanController;
+use App\Http\Controllers\SuperAdmin\PlatformSettingsController as SuperAdminPlatformSettingsController;
+use App\Http\Controllers\SuperAdmin\TenantController as SuperAdminTenantController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Middleware\EnsureNotInstalled;
 use Illuminate\Support\Facades\Route;
@@ -138,6 +150,8 @@ Route::prefix('admin')->group(function () {
 // Secure Admin Dashboard
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permission:dashboard.access'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/setup', [SetupController::class, 'index'])->name('setup.index');
+    Route::post('/setup', [SetupController::class, 'update'])->middleware('demo.guard')->name('setup.update');
     Route::get('/help', [HelpController::class, 'index'])->name('help.index');
     Route::get('/help/videos', [HelpController::class, 'videos'])->name('help.videos');
     Route::get('/help/videos/stream/{filename}', [HelpController::class, 'streamVideo'])->name('help.videos.stream');
@@ -170,17 +184,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
 
     // Categories, Brands, Attributes
     Route::get('/categories', [CategoryController::class, 'index'])->middleware('permission:categories.view')->name('categories.index');
+    Route::post('/categories/quick', [CategoryController::class, 'quickStore'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.quick');
     Route::post('/categories', [CategoryController::class, 'store'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.store');
     Route::match(['put', 'post'], '/categories/{category}', [CategoryController::class, 'update'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.update');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->middleware(['permission:categories.manage', 'demo.guard'])->name('categories.destroy');
 
     Route::get('/brands', [BrandController::class, 'index'])->middleware('permission:brands.manage')->name('brands.index');
+    Route::post('/brands/quick', [BrandController::class, 'quickStore'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.quick');
     Route::post('/brands', [BrandController::class, 'store'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.store');
     Route::match(['put', 'post'], '/brands/{brand}', [BrandController::class, 'update'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.update');
     Route::delete('/brands/{brand}', [BrandController::class, 'destroy'])->middleware(['permission:brands.manage', 'demo.guard'])->name('brands.destroy');
 
     Route::get('/attributes', [AttributeController::class, 'index'])->middleware('permission:products.edit')->name('attributes.index');
     Route::post('/attributes', [AttributeController::class, 'store'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.store');
+    Route::put('/attributes/{attribute}', [AttributeController::class, 'update'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.update');
     Route::post('/attributes/quick', [AttributeController::class, 'quickStore'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.quick');
     Route::post('/attributes/{attribute}/options', [AttributeController::class, 'storeOption'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.options.store');
     Route::delete('/attribute-options/{option}', [AttributeController::class, 'destroyOption'])->middleware(['permission:products.edit', 'demo.guard'])->name('attributes.options.destroy');
@@ -310,4 +327,62 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->middleware(['permission:products.edit', 'demo.guard'])->name('reviews.destroy');
     Route::get('/policies', [PolicyController::class, 'index'])->middleware('permission:settings.manage')->name('policies.index');
     Route::post('/policies', [PolicyController::class, 'update'])->middleware(['permission:settings.manage', 'demo.guard'])->name('policies.update');
+
+    // Tenant SaaS Subscription, Team Invitations & Custom Domains
+    Route::get('/subscription', [SubscriptionController::class, 'index'])->middleware('permission:settings.manage')->name('subscription.index');
+    Route::post('/subscription/upgrade', [SubscriptionController::class, 'requestUpgrade'])->middleware(['permission:settings.manage', 'demo.guard'])->name('subscription.upgrade');
+    Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->middleware(['permission:settings.manage', 'demo.guard'])->name('subscription.cancel');
+
+    Route::get('/team/invitations', [TeamInvitationController::class, 'index'])->middleware('permission:users.view')->name('team.invitations.index');
+    Route::post('/team/invitations', [TeamInvitationController::class, 'store'])->middleware(['permission:users.create', 'demo.guard'])->name('team.invitations.store');
+    Route::delete('/team/invitations/{invitation}', [TeamInvitationController::class, 'destroy'])->middleware(['permission:users.edit', 'demo.guard'])->name('team.invitations.destroy');
+
+    Route::get('/domains', [DomainController::class, 'index'])->middleware('permission:settings.manage')->name('domains.index');
+    Route::post('/domains', [DomainController::class, 'store'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.store');
+    Route::post('/domains/{domain}/verify', [DomainController::class, 'verify'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.verify');
+    Route::post('/domains/{domain}/primary', [DomainController::class, 'makePrimary'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.primary');
+    Route::delete('/domains/{domain}', [DomainController::class, 'destroy'])->middleware(['permission:settings.manage', 'demo.guard'])->name('domains.destroy');
+});
+
+// Platform Super Admin Panel (/super-admin)
+Route::prefix('super-admin')->name('super-admin.')->group(function () {
+    Route::get('/login', [SuperAdminAuthController::class, 'showLogin'])->middleware('guest:web')->name('login');
+    Route::post('/login', [SuperAdminAuthController::class, 'login'])->middleware(['guest:web', 'throttle:10,1'])->name('login.attempt');
+    Route::post('/logout', [SuperAdminAuthController::class, 'logout'])->middleware('auth:web')->name('logout');
+});
+
+Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active', 'super_admin'])->group(function () {
+    Route::get('/', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/tenants', [SuperAdminTenantController::class, 'index'])->name('tenants.index');
+    Route::post('/tenants', [SuperAdminTenantController::class, 'store'])->name('tenants.store');
+    Route::get('/tenants/{tenant}', [SuperAdminTenantController::class, 'show'])->name('tenants.show');
+    Route::put('/tenants/{tenant}', [SuperAdminTenantController::class, 'update'])->name('tenants.update');
+    Route::post('/tenants/{tenant}/suspend', [SuperAdminTenantController::class, 'suspend'])->name('tenants.suspend');
+    Route::post('/tenants/{tenant}/activate', [SuperAdminTenantController::class, 'activate'])->name('tenants.activate');
+    Route::post('/tenants/{tenant}/archive', [SuperAdminTenantController::class, 'archive'])->name('tenants.archive');
+    Route::post('/tenants/{tenant}/change-plan', [SuperAdminTenantController::class, 'changePlan'])->name('tenants.change-plan');
+    Route::post('/tenants/{tenant}/extend', [SuperAdminTenantController::class, 'extend'])->name('tenants.extend');
+
+    Route::get('/plans', [SuperAdminPlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans', [SuperAdminPlanController::class, 'store'])->name('plans.store');
+    Route::put('/plans/{plan}', [SuperAdminPlanController::class, 'update'])->name('plans.update');
+
+    Route::get('/billing', [SuperAdminBillingController::class, 'index'])->name('billing.index');
+    Route::post('/billing/{payment}/approve', [SuperAdminBillingController::class, 'approve'])->name('billing.approve');
+    Route::post('/billing/{payment}/reject', [SuperAdminBillingController::class, 'reject'])->name('billing.reject');
+
+    Route::get('/settings', [SuperAdminPlatformSettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SuperAdminPlatformSettingsController::class, 'update'])->name('settings.update');
+});
+
+// Public SaaS Landing, Self-Service Onboarding & Verified Billing Webhooks
+Route::prefix('saas')->name('saas.')->group(function () {
+    Route::get('/pricing', [SaasOnboardingController::class, 'pricing'])->name('pricing');
+    Route::get('/register', [SaasOnboardingController::class, 'showRegister'])->name('register');
+    Route::post('/register', [SaasOnboardingController::class, 'register'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/handoff/{user}', [SaasOnboardingController::class, 'handoff'])->name('handoff');
+    Route::get('/invitations/{token}', [TeamInvitationController::class, 'showAccept'])->name('invitations.show');
+    Route::post('/invitations/{token}', [TeamInvitationController::class, 'accept'])->name('invitations.accept');
+    Route::post('/webhooks/{driver}', [SaasWebhookController::class, 'handle'])->name('webhooks.handle');
 });

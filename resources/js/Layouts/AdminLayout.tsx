@@ -59,11 +59,12 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ title, children }: AdminLayoutProps) {
-    const { auth, flash, settings } = usePage<PageProps>().props;
+    const pageProps = usePage<PageProps>().props as any;
+    const { auth, flash, settings } = pageProps;
+    const saasMode = Boolean(pageProps.saasMode);
     const { t, can, locale, dir } = useTranslation();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [alertsOpen, setAlertsOpen] = useState(false);
-    const pageProps = usePage<PageProps>().props as any;
     const initialAlerts = pageProps.adminAlerts as
         | { total: number; pending_orders: number; review_orders: number; low_stock: number }
         | null
@@ -182,6 +183,19 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                 { label: t('settings'), href: '/admin/settings', icon: Settings, perm: 'settings.view' },
             ],
         },
+        ...(saasMode
+            ? [
+                  {
+                      key: 'saas',
+                      title: locale === 'ar' ? 'إدارة الاشتراك (SaaS)' : 'Store Plan & Domains',
+                      items: [
+                          { label: locale === 'ar' ? 'الاشتراك والاستهلاك' : 'Subscription & Usage', href: '/admin/subscription', icon: CreditCard, perm: 'settings.manage' },
+                          { label: locale === 'ar' ? 'النطاقات الخاصة' : 'Custom Domains', href: '/admin/domains', icon: Globe, perm: 'settings.manage' },
+                          { label: locale === 'ar' ? 'دعوات فريق العمل' : 'Team Invitations', href: '/admin/team/invitations', icon: Users, perm: 'users.view' },
+                      ],
+                  },
+              ]
+            : []),
         {
             key: 'system',
             title: locale === 'ar' ? 'النظام والأمان' : 'System & Security',
@@ -367,8 +381,10 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
 
                 {/* Bottom Storefront + User Card */}
                 <div className="p-3 border-t border-slate-800/80 space-y-2 bg-slate-900/50">
-                    <Link
+                    <a
                         href="/"
+                        target="_blank"
+                        rel="noreferrer"
                         title={collapsed ? t('storefront') : undefined}
                         className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} px-3 py-2 rounded-xl text-xs font-semibold text-teal-300 bg-teal-950/50 border border-teal-900/60 hover:bg-teal-900/50 transition-colors`}
                     >
@@ -377,7 +393,7 @@ export default function AdminLayout({ title, children }: AdminLayoutProps) {
                             {!collapsed && <span>{t('storefront')}</span>}
                         </span>
                         {!collapsed && <ExternalLink className="w-3.5 h-3.5 opacity-70" />}
-                    </Link>
+                    </a>
 
                     <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between'} p-2 rounded-xl bg-slate-900 border border-slate-800/80`}>
                         <Link href="/admin/profile" className="flex items-center gap-2.5 min-w-0 hover:opacity-90">

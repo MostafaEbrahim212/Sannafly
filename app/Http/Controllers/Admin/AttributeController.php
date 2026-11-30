@@ -39,6 +39,19 @@ class AttributeController extends Controller
         return back()->with('success', __('Attribute created.'));
     }
 
+    public function update(Request $request, Attribute $attribute): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'name_ar' => ['nullable', 'string', 'max:100'],
+            'type' => ['required', Rule::in(['select', 'color', 'text'])],
+        ]);
+
+        $attribute->update($data);
+
+        return back()->with('success', __('Attribute updated.'));
+    }
+
     /**
      * Inline quick-create attribute + options from the Product Wizard without leaving the page.
      */
@@ -46,21 +59,36 @@ class AttributeController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'name_ar' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', Rule::in(['select', 'color', 'text'])],
             'options' => ['required', 'array', 'min:1'],
             'options.*' => ['required', 'string', 'max:100'],
+            'options_ar' => ['nullable', 'array'],
+            'options_ar.*' => ['nullable', 'string', 'max:100'],
         ]);
 
         $attribute = DB::transaction(function () use ($data) {
             $attr = Attribute::query()->firstOrCreate(
-                ['slug' => Str::slug($data['name'])],
-                ['name' => $data['name'], 'type' => $data['type'] ?? 'select']
+                ['slug' => Str::slug($data['name']) ?: 'attr-'.Str::random(4)],
+                [
+                    'name' => $data['name'],
+                    'name_ar' => ! empty($data['name_ar']) ? trim($data['name_ar']) : null,
+                    'type' => $data['type'] ?? 'select',
+                ]
             );
 
+            if (! empty($data['name_ar']) && empty($attr->name_ar)) {
+                $attr->update(['name_ar' => trim($data['name_ar'])]);
+            }
+
             foreach ($data['options'] as $idx => $val) {
+                $valAr = isset($data['options_ar'][$idx]) && trim((string) $data['options_ar'][$idx]) !== ''
+                    ? trim((string) $data['options_ar'][$idx])
+                    : null;
+
                 $attr->options()->firstOrCreate(
                     ['value' => trim($val)],
-                    ['sort_order' => $idx]
+                    ['value_ar' => $valAr, 'sort_order' => $idx]
                 );
             }
 

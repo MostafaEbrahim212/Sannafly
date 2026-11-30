@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\Tenancy\TenantContext;
 use App\Support\Money;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -14,8 +16,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnalyticsController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        $tenant = app(TenantContext::class)->getTenant();
+        if ($tenant !== null) {
+            $tenant->loadMissing('plan.features');
+            if ($tenant->plan && ! $tenant->plan->hasFeature('analytics')) {
+                return redirect()->route('admin.subscription.index')
+                    ->with('error', __('Advanced analytics is not included in your current plan. Upgrade your plan to unlock it.'));
+            }
+        }
+
         $days = max(7, min(365, (int) $request->integer('days', 30)));
         $since = now()->subDays($days)->startOfDay();
 
