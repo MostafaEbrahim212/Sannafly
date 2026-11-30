@@ -42,3 +42,8 @@
 ## Phase 9 & 10 — Security Audit, Full Verification & Documentation
 - Created `docs/SAAS_SECURITY_AUDIT.md`, `docs/SAAS_ARCHITECTURE.md`, `docs/SAAS_DATABASE.md`, `docs/SAAS_DEPLOYMENT.md`, `docs/SAAS_SETUP.md`, and `docs/SAAS_TESTING.md`.
 - Executed full Pint, TypeScript (`tsc --noEmit`), Vitest, Vite production build, and full Pest test suite (`--exclude-group=mysql`).
+
+## Post-Phase 10 Audit & Git Alignment
+- Preserved `standalone-original` at `a5fa5ab` (matching `single-tenant-edition`) and synced `main` as the primary SaaS branch.
+- Fixed customer cross-tenant session isolation in `ResolveTenant`, tenant-scoped customer email registration in `CustomerAuthController`, and `max_products` quota + tenant storage scoping in `ImportExportController`.
+- Added `docs/SAAS_CURRENT_STATE_AUDIT.md` and updated `README.md`.

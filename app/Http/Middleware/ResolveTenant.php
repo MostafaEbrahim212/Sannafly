@@ -88,12 +88,23 @@ class ResolveTenant
             abort(503, $msg);
         }
 
-        // Prevent cross-tenant admin session leakage if a user authenticated on Tenant A visits Tenant B
+        // Prevent cross-tenant admin or customer session leakage if a user authenticated on Tenant A visits Tenant B
         $admin = Auth::guard('web')->user();
         if ($admin && ! $admin->is_super_admin && $admin->tenant_id !== null && (int) $admin->tenant_id !== (int) $tenant->id) {
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+        }
+
+        $customer = Auth::guard('customer')->user();
+        if ($customer && $customer->tenant_id !== null && (int) $customer->tenant_id !== (int) $tenant->id) {
+            Auth::guard('customer')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
         }
 
         $this->context->setTenant($tenant);

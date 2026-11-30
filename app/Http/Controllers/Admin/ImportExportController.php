@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\QuotaExceededException;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
@@ -12,6 +13,8 @@ use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\ProductVariation;
 use App\Services\AuditLogger;
+use App\Services\Saas\QuotaService;
+use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,7 +125,9 @@ class ImportExportController extends Controller
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension());
         $format = $ext === 'xlsx' ? 'xlsx' : 'csv';
-        $storedPath = $file->store('imports');
+        $tenant = app(TenantContext::class)->getTenant();
+        $importDir = $tenant ? "tenants/{$tenant->id}/imports" : 'imports';
+        $storedPath = $file->store($importDir);
 
         $rows = $this->parseSpreadsheet(Storage::path($storedPath), $format);
         if (count($rows) < 2) {
@@ -241,14 +246,27 @@ class ImportExportController extends Controller
             'duplicate_strategy' => ['required', 'in:skip,update,fail'],
         ]);
 
+        $tenant = app(TenantContext::class)->getTenant();
+        if ($tenant !== null && $data['duplicate_strategy'] !== 'update') {
+            try {
+                app(QuotaService::class)->assertWithinQuota($tenant, 'max_products');
+            } catch (QuotaExceededException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+        }
+
         if ($request->hasFile('file')) {
             $file = $request->file('file');
             $ext = strtolower($file->getClientOriginalExtension());
             $format = $ext === 'xlsx' ? 'xlsx' : 'csv';
-            $storedPath = $file->store('imports');
+            $importDir = $tenant ? "tenants/{$tenant->id}/imports" : 'imports';
+            $storedPath = $file->store($importDir);
             $filename = $file->getClientOriginalName();
         } elseif (! empty($data['file_path']) && Storage::exists($data['file_path'])) {
             $storedPath = $data['file_path'];
+            if ($tenant && ! str_starts_with($storedPath, "tenants/{$tenant->id}/")) {
+                return back()->with('error', __('Unauthorized import file path.'));
+            }
             $format = $data['format'] ?? 'csv';
             $filename = $data['filename'] ?? basename($storedPath);
         } else {

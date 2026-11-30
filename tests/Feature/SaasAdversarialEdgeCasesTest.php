@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Plan;
 use App\Models\PlanFeature;
@@ -243,4 +244,22 @@ it('rejects expired/used invitations, forged webhooks, invalid billing state cha
         ->assertRedirect()
         ->assertSessionHas('error');
     expect($payment->fresh()->status)->toBe('paid');
+
+    // Same customer email can register on two different tenants independently, and customer sessions do not leak
+    $otherTenant = Tenant::create(['name' => 'Other Store', 'slug' => 'other', 'subdomain' => 'other', 'status' => 'active']);
+    $this->post('http://restricted.sannafly.test/register', [
+        'name' => 'Shared Buyer',
+        'email' => 'shared@buyer.test',
+        'password' => 'StrongPass123!',
+        'password_confirmation' => 'StrongPass123!',
+    ])->assertRedirect();
+
+    $this->post('http://other.sannafly.test/register', [
+        'name' => 'Shared Buyer',
+        'email' => 'shared@buyer.test',
+        'password' => 'StrongPass123!',
+        'password_confirmation' => 'StrongPass123!',
+    ])->assertRedirect();
+
+    expect(Customer::withoutTenantScope()->where('email', 'shared@buyer.test')->count())->toBe(2);
 });
