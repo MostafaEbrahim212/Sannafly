@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import { Building2, CheckCircle2, Clock, CreditCard, PauseCircle, XCircle } from 'lucide-react';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { useTranslation } from '@/lib/i18n';
+import { saasStatusBadge, saasStatusLabel } from '@/lib/saasStatus';
 
 interface Props {
     stats: {
@@ -67,8 +68,8 @@ export default function Dashboard({ stats, recentTenants, recentPayments, planDi
                                     </Link>
                                     <div className="text-xs text-slate-500">{t.subdomain} • {ar ? t.plan?.name_ar || t.plan?.name : t.plan?.name}</div>
                                 </div>
-                                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium capitalize dark:bg-slate-800">
-                                    {t.status}
+                                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${saasStatusBadge(t.status)}`}>
+                                    {saasStatusLabel(t.status, locale)}
                                 </span>
                             </div>
                         ))}
@@ -120,7 +121,11 @@ export default function Dashboard({ stats, recentTenants, recentPayments, planDi
                                         <td className="py-2">{pay.tenant?.name}</td>
                                         <td className="py-2">{ar ? pay.plan?.name_ar || pay.plan?.name : pay.plan?.name}</td>
                                         <td className="py-2">{pay.amount} {pay.currency}</td>
-                                        <td className="py-2 capitalize">{pay.status}</td>
+                                        <td className="py-2">
+                                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${saasStatusBadge(pay.status)}`}>
+                                                {saasStatusLabel(pay.status, locale)}
+                                            </span>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

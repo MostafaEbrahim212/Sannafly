@@ -26,6 +26,7 @@ export default function Invitations({ invitations, roles }: Props) {
                     <div className="flex-1 min-w-[220px]">
                         <label className="mb-1 block text-xs font-medium">{ar ? 'البريد الإلكتروني' : 'Email'}</label>
                         <input type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" required />
+                        {form.errors.email && <p className="mt-1 text-xs text-rose-500">{form.errors.email}</p>}
                     </div>
                     <div>
                         <label className="mb-1 block text-xs font-medium">{ar ? 'الدور' : 'Role'}</label>

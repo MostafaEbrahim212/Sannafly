@@ -102,10 +102,12 @@ export default function Register({ plans, selectedPlanSlug, platformDomain }: Pr
                         <div>
                             <label className="mb-1 block text-sm font-medium">{ar ? 'الاسم الكامل' : 'Your Name'}</label>
                             <input value={form.data.owner_name} onChange={(e) => form.setData('owner_name', e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" required />
+                            {form.errors.owner_name && <p className="mt-1 text-xs text-rose-500">{form.errors.owner_name}</p>}
                         </div>
                         <div>
                             <label className="mb-1 block text-sm font-medium">{ar ? 'البريد الإلكتروني' : 'Email'}</label>
                             <input type="email" value={form.data.owner_email} onChange={(e) => form.setData('owner_email', e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" required />
+                            {form.errors.owner_email && <p className="mt-1 text-xs text-rose-500">{form.errors.owner_email}</p>}
                         </div>
                     </div>
 

@@ -31,18 +31,21 @@ export default function Index({ domains, allowCustomDomains, quota, platformDoma
                     </p>
 
                     {allowCustomDomains ? (
-                        <form onSubmit={submit} className="mt-4 flex flex-wrap gap-2">
-                            <input
-                                value={form.data.domain}
-                                onChange={(e) => form.setData('domain', e.target.value)}
-                                placeholder="shop.example.com"
-                                className="min-w-[260px] flex-1 rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
-                                required
-                            />
-                            <button type="submit" disabled={form.processing} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white">
-                                {ar ? 'إضافة دومين' : 'Add Domain'}
-                            </button>
-                        </form>
+                        <div>
+                            <form onSubmit={submit} className="mt-4 flex flex-wrap gap-2">
+                                <input
+                                    value={form.data.domain}
+                                    onChange={(e) => form.setData('domain', e.target.value)}
+                                    placeholder="shop.example.com"
+                                    className="min-w-[260px] flex-1 rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                    required
+                                />
+                                <button type="submit" disabled={form.processing} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white">
+                                    {ar ? 'إضافة دومين' : 'Add Domain'}
+                                </button>
+                            </form>
+                            {form.errors.domain && <p className="mt-1.5 text-xs text-rose-500">{form.errors.domain}</p>}
+                        </div>
                     ) : (
                         <p className="mt-3 text-sm text-amber-600">
                             {ar ? 'الدومين الخاص غير متاح في باقتك الحالية.' : 'Custom domains are not enabled on your current plan.'}

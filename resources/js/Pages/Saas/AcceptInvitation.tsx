@@ -25,10 +25,12 @@ export default function AcceptInvitation({ invitation }: Props) {
                 <div>
                     <label className="mb-1 block text-sm font-medium">{ar ? 'الاسم' : 'Your Name'}</label>
                     <input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" required />
+                    {form.errors.name && <p className="mt-1 text-xs text-rose-500">{form.errors.name}</p>}
                 </div>
                 <div>
                     <label className="mb-1 block text-sm font-medium">{ar ? 'كلمة المرور' : 'Password'}</label>
                     <input type="password" value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} className="w-full rounded-lg border px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950" required />
+                    {form.errors.password && <p className="mt-1 text-xs text-rose-500">{form.errors.password}</p>}
                 </div>
                 <button type="submit" disabled={form.processing} className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white">
                     {ar ? 'تفعيل الحساب والدخول' : 'Activate Account'}

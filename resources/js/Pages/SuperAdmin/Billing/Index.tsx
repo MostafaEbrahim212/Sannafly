@@ -2,6 +2,7 @@ import React from 'react';
 import { router } from '@inertiajs/react';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { useTranslation } from '@/lib/i18n';
+import { saasStatusBadge, saasStatusLabel } from '@/lib/saasStatus';
 
 interface Props {
     payments: { data: any[] };
@@ -48,7 +49,11 @@ export default function Index({ payments, summary }: Props) {
                                 <td className="px-4 py-3">{ar ? p.plan?.name_ar || p.plan?.name : p.plan?.name}</td>
                                 <td className="px-4 py-3">{p.amount} {p.currency}</td>
                                 <td className="px-4 py-3">{p.gateway}</td>
-                                <td className="px-4 py-3 capitalize">{p.status}</td>
+                                <td className="px-4 py-3">
+                                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${saasStatusBadge(p.status)}`}>
+                                        {saasStatusLabel(p.status, locale)}
+                                    </span>
+                                </td>
                                 <td className="px-4 py-3 text-end">
                                     {p.status === 'pending' && (
                                         <div className="flex justify-end gap-2">

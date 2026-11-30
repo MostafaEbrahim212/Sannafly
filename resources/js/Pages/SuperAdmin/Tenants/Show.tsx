@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { useTranslation } from '@/lib/i18n';
+import { saasStatusBadge, saasStatusLabel } from '@/lib/saasStatus';
 
 interface Props {
     tenant: any;
@@ -37,7 +38,12 @@ export default function Show({ tenant, usage, plans }: Props) {
         <SuperAdminLayout title={`${tenant.name} (${tenant.subdomain})`}>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                 <div>
-                    <div className="text-sm text-slate-500">{ar ? 'الحالة الحالية' : 'Current Status'}: <span className="font-semibold capitalize text-slate-900 dark:text-white">{tenant.status}</span></div>
+                    <div className="text-sm text-slate-500">
+                        {ar ? 'الحالة الحالية' : 'Current Status'}:{' '}
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${saasStatusBadge(tenant.status)}`}>
+                            {saasStatusLabel(tenant.status, locale)}
+                        </span>
+                    </div>
                     <div className="text-xs text-slate-500">{tenant.owner?.email} • {tenant.custom_domain || tenant.subdomain}</div>
                 </div>
                 <div className="flex flex-wrap gap-2">

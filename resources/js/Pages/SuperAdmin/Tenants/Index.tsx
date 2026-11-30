@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, router, useForm } from '@inertiajs/react';
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout';
 import { useTranslation } from '@/lib/i18n';
+import { saasStatusBadge, saasStatusLabel } from '@/lib/saasStatus';
 
 interface Props {
     tenants: { data: any[]; links: any[] };
@@ -125,6 +126,11 @@ export default function Index({ tenants, plans, filters }: Props) {
                         className="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
                         required
                     />
+                    {Object.keys(form.errors).length > 0 && (
+                        <div className="md:col-span-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-600 dark:bg-rose-950/30">
+                            {Object.values(form.errors).join(' • ')}
+                        </div>
+                    )}
                     <div className="md:col-span-3 flex justify-end gap-2">
                         <button type="button" onClick={() => setShowCreate(false)} className="rounded-lg border px-4 py-2 text-sm">
                             {ar ? 'إلغاء' : 'Cancel'}
@@ -153,7 +159,11 @@ export default function Index({ tenants, plans, filters }: Props) {
                                 <td className="px-4 py-3 font-medium">{t.name}</td>
                                 <td className="px-4 py-3 text-slate-500">{t.custom_domain || t.subdomain}</td>
                                 <td className="px-4 py-3">{ar ? t.plan?.name_ar || t.plan?.name : t.plan?.name}</td>
-                                <td className="px-4 py-3 capitalize">{t.status}</td>
+                                <td className="px-4 py-3">
+                                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${saasStatusBadge(t.status)}`}>
+                                        {saasStatusLabel(t.status, locale)}
+                                    </span>
+                                </td>
                                 <td className="px-4 py-3 text-end space-x-3">
                                     <a
                                         href={typeof window !== 'undefined' ? `${window.location.protocol}//${t.custom_domain || `${t.subdomain}.${window.location.hostname}`}${window.location.port ? `:${window.location.port}` : ''}` : '#'}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { useTranslation } from '@/lib/i18n';
+import { saasStatusBadge, saasStatusLabel } from '@/lib/saasStatus';
 
 interface Props {
     tenant: any;
@@ -36,7 +37,9 @@ export default function Index({ tenant, usage, plans, payments, manualBankInstru
                         <h1 className="text-xl font-bold">{ar ? 'اشتراك المتجر' : 'Store Subscription'}</h1>
                         <p className="mt-1 text-sm text-slate-500">
                             {ar ? 'الباقة الحالية' : 'Current Plan'}: <strong>{ar ? tenant.plan?.name_ar || tenant.plan?.name : tenant.plan?.name}</strong> •{' '}
-                            <span className="capitalize">{tenant.active_subscription?.status ?? tenant.status}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${saasStatusBadge(tenant.active_subscription?.status ?? tenant.status)}`}>
+                                {saasStatusLabel(tenant.active_subscription?.status ?? tenant.status, locale)}
+                            </span>
                         </p>
                     </div>
                     <button onClick={() => router.post('/admin/subscription/cancel')} className="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50">
@@ -114,7 +117,11 @@ export default function Index({ tenant, usage, plans, payments, manualBankInstru
                                         <td className="py-2 font-mono text-xs">{pay.transaction_reference}</td>
                                         <td className="py-2">{ar ? pay.plan?.name_ar || pay.plan?.name : pay.plan?.name}</td>
                                         <td className="py-2">{pay.amount} {pay.currency}</td>
-                                        <td className="py-2 capitalize">{pay.status}</td>
+                                        <td className="py-2">
+                                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${saasStatusBadge(pay.status)}`}>
+                                                {saasStatusLabel(pay.status, locale)}
+                                            </span>
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
