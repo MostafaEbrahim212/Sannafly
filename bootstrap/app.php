@@ -9,6 +9,7 @@ use App\Http\Middleware\RequestContextMiddleware;
 use App\Http\Middleware\ResolveTenant;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Models\User;
 use App\Support\ErrorLogger;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -54,6 +55,19 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return $request->is('admin*') ? '/admin/login' : '/login';
+        });
+
+        $middleware->redirectUsersTo(function (Request $request) {
+            $user = $request->user('web');
+            if ($user instanceof User && $user->isPlatformSuperAdmin()) {
+                return '/super-admin';
+            }
+
+            if ($request->is('admin*') || $request->is('super-admin*')) {
+                return '/admin';
+            }
+
+            return '/';
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
