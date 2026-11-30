@@ -5,6 +5,7 @@ use App\Models\AI\AiApprovalRequest;
 use App\Models\AI\AiAutomation;
 use App\Models\AI\AiKnowledgeSource;
 use App\Models\AI\AiProvider;
+use App\Models\AI\AiUsageRecord;
 use App\Models\Permission;
 use App\Models\Plan;
 use App\Models\PlanFeature;
@@ -282,4 +283,87 @@ it('enforces AI message quotas, storefront isolation, knowledge RAG isolation, a
     $this->artisan('ai:run-automations')->assertSuccessful();
     expect($auto->executions()->count())->toBe(1);
     expect($auto->executions()->first()->status)->toBe('completed');
+});
+
+it('calculates model-specific costs, streams SSE responses, and blocks adversarial cross-tenant and privilege-escalation attempts', function () {
+    $superAdmin = User::factory()->create(['is_super_admin' => true, 'status' => 'active']);
+    $provider = AiProvider::query()->create([
+        'name' => 'OpenAI Cost Test',
+        'slug' => 'openai-cost',
+        'driver' => AiProvider::DRIVER_OPENAI,
+        'api_key' => 'sk-cost-123',
+        'default_model' => 'gpt-4o-custom',
+        'is_active' => true,
+    ]);
+
+    // Super Admin configures custom model pricing via controller
+    $this->actingAs($superAdmin)->post("/super-admin/ai/providers/{$provider->id}/models", [
+        'model_id' => 'gpt-4o-custom',
+        'display_name' => 'GPT-4o Custom',
+        'input_cost_per_1k' => 0.002000,
+        'output_cost_per_1k' => 0.006000,
+    ])->assertRedirect();
+
+    $agent = AiAgent::query()->where('key', 'merchant_assistant')->firstOrFail();
+    $agent->update(['ai_provider_id' => $provider->id, 'model_id' => 'gpt-4o-custom']);
+
+    [$tenantA, $merchantA] = makeAiTenant('cost-alpha');
+    [$tenantB, $merchantB] = makeAiTenant('cost-beta');
+
+    // Unauthorized merchant cannot configure Super Admin model pricing
+    $this->actingAs($merchantA)->post("http://cost-alpha.sannafly.test/super-admin/ai/providers/{$provider->id}/models", [
+        'model_id' => 'evil',
+        'display_name' => 'Evil',
+        'input_cost_per_1k' => 0,
+        'output_cost_per_1k' => 0,
+    ])->assertForbidden();
+
+    // Exact cost calculation (1000 input * 0.002 + 500 output * 0.006 = 0.005000) & SSE streaming
+    Http::fake([
+        'api.openai.com/*' => Http::response([
+            'model' => 'gpt-4o-custom',
+            'choices' => [['message' => ['content' => 'Streamed cost test OK']]],
+            'usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 500],
+        ], 200),
+    ]);
+
+    $streamRes = $this->actingAs($merchantA)->post('http://cost-alpha.sannafly.test/admin/ai/stream', [
+        'message' => 'Test streaming and cost',
+    ]);
+    $streamRes->assertOk();
+    $content = $streamRes->streamedContent();
+    expect($content)->toContain('event: delta');
+    expect($content)->toContain('event: done');
+    expect($content)->toContain('Streamed cost test OK');
+
+    $usageRow = AiUsageRecord::query()
+        ->where('tenant_id', $tenantA->id)
+        ->where('agent_key', 'merchant_assistant')
+        ->firstOrFail();
+    expect((float) $usageRow->estimated_cost)->toBe(0.005);
+
+    // Cross-tenant approval hijacking is rejected
+    $approvalA = AiApprovalRequest::query()->create([
+        'tenant_id' => $tenantA->id,
+        'user_id' => $merchantA->id,
+        'agent_key' => 'merchant_assistant',
+        'tool_name' => 'suggest_discount',
+        'action_title' => 'Coupon',
+        'arguments' => ['code' => 'ALPHA10', 'type' => 'percentage', 'value' => 10],
+        'status' => AiApprovalRequest::STATUS_PENDING,
+        'confirmation_token' => 'cross-tenant-token-1',
+        'expires_at' => now()->addMinutes(15),
+    ]);
+
+    $this->actingAs($merchantB)->postJson("http://cost-beta.sannafly.test/admin/ai/approvals/{$approvalA->id}/approve")
+        ->assertStatus(422);
+
+    // Customer shopping agent cannot execute privileged merchant/admin tools even if invoked
+    $customerAgent = AiAgent::query()->where('key', 'customer_shopping')->firstOrFail();
+    $denied = app(TenantContext::class)->runForTenant($tenantA, fn () => app(AiToolRegistry::class)->dispatch(
+        'get_platform_revenue',
+        [],
+        new AiToolContext($customerAgent, $tenantA)
+    ));
+    expect($denied['ok'])->toBeFalse();
 });

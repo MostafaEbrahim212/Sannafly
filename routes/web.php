@@ -349,6 +349,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'active', 'permissio
     // Merchant AI Workspace & Marketing / Knowledge / Approvals
     Route::get('/ai', [AiAssistantController::class, 'index'])->name('ai.index');
     Route::post('/ai/chat', [AiAssistantController::class, 'chat'])->middleware('throttle:30,1')->name('ai.chat');
+    Route::post('/ai/stream', [AiAssistantController::class, 'stream'])->middleware('throttle:30,1')->name('ai.stream');
     Route::get('/ai/conversations/{conversation}', [AiAssistantController::class, 'showConversation'])->name('ai.conversations.show');
     Route::patch('/ai/conversations/{conversation}', [AiAssistantController::class, 'updateConversation'])->name('ai.conversations.update');
     Route::delete('/ai/conversations/{conversation}', [AiAssistantController::class, 'destroyConversation'])->name('ai.conversations.destroy');
@@ -396,6 +397,8 @@ Route::prefix('super-admin')->name('super-admin.')->middleware(['auth', 'active'
     Route::post('/ai/providers', [AiControlCenterController::class, 'storeProvider'])->name('ai.providers.store');
     Route::post('/ai/providers/{provider}/test', [AiControlCenterController::class, 'testProvider'])->name('ai.providers.test');
     Route::patch('/ai/providers/{provider}/toggle', [AiControlCenterController::class, 'toggleProvider'])->name('ai.providers.toggle');
+    Route::post('/ai/providers/{provider}/models', [AiControlCenterController::class, 'storeModel'])->name('ai.models.store');
+    Route::delete('/ai/models/{model}', [AiControlCenterController::class, 'destroyModel'])->name('ai.models.destroy');
     Route::patch('/ai/agents/{agent}', [AiControlCenterController::class, 'updateAgent'])->name('ai.agents.update');
     Route::post('/ai/chat', [AiControlCenterController::class, 'chat'])->middleware('throttle:45,1')->name('ai.chat');
     Route::post('/ai/approvals/{approval}/approve', [AiControlCenterController::class, 'approve'])->name('ai.approvals.approve');

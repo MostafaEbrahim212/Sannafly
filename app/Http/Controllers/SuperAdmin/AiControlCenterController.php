@@ -10,6 +10,7 @@ use App\Models\AI\AiAuditLog;
 use App\Models\AI\AiAutomation;
 use App\Models\AI\AiConversation;
 use App\Models\AI\AiKnowledgeSource;
+use App\Models\AI\AiModel;
 use App\Models\AI\AiProvider;
 use App\Models\AI\AiUsageRecord;
 use App\Services\AI\AiApprovalService;
@@ -151,6 +152,41 @@ class AiControlCenterController extends Controller
         $provider->save();
 
         return back()->with('success', __('AI provider saved.'));
+    }
+
+    public function storeModel(Request $request, AiProvider $provider): RedirectResponse
+    {
+        $data = $request->validate([
+            'model_id' => ['required', 'string', 'max:120'],
+            'display_name' => ['required', 'string', 'max:120'],
+            'input_cost_per_1k' => ['required', 'numeric', 'min:0'],
+            'output_cost_per_1k' => ['required', 'numeric', 'min:0'],
+            'supports_tools' => ['boolean'],
+            'supports_vision' => ['boolean'],
+            'supports_streaming' => ['boolean'],
+        ]);
+
+        AiModel::query()->updateOrCreate(
+            ['ai_provider_id' => $provider->id, 'model_id' => trim($data['model_id'])],
+            [
+                'display_name' => trim($data['display_name']),
+                'input_cost_per_1k' => $data['input_cost_per_1k'],
+                'output_cost_per_1k' => $data['output_cost_per_1k'],
+                'supports_tools' => (bool) ($data['supports_tools'] ?? true),
+                'supports_vision' => (bool) ($data['supports_vision'] ?? false),
+                'supports_streaming' => (bool) ($data['supports_streaming'] ?? true),
+                'is_active' => true,
+            ]
+        );
+
+        return back()->with('success', __('AI model pricing saved.'));
+    }
+
+    public function destroyModel(AiModel $model): RedirectResponse
+    {
+        $model->delete();
+
+        return back()->with('success', __('AI model deleted.'));
     }
 
     public function testProvider(AiProvider $provider): JsonResponse

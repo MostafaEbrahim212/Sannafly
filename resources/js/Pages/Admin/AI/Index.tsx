@@ -111,11 +111,11 @@ export default function MerchantAiIndex({
         setMessages((prev) => [...prev, optimisticUser]);
 
         try {
-            const res = await fetch('/admin/ai/chat', {
+            const res = await fetch('/admin/ai/stream', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Accept: 'application/json',
+                    Accept: 'text/event-stream, application/json',
                     'X-CSRF-TOKEN': csrf(),
                 },
                 body: JSON.stringify({
@@ -124,6 +124,61 @@ export default function MerchantAiIndex({
                     conversation_id: activeId,
                 }),
             });
+
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('text/event-stream') && res.body) {
+                const streamMsgId = Date.now() + 1;
+                let streamedText = '';
+                setMessages((prev) => [...prev, { id: streamMsgId, role: 'assistant', content: '' }]);
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) break;
+                    buffer += decoder.decode(value, { stream: true });
+                    const parts = buffer.split('\n\n');
+                    buffer = parts.pop() || '';
+
+                    for (const block of parts) {
+                        const eventMatch = block.match(/^event:\s*(.+)$/m);
+                        const dataMatch = block.match(/^data:\s*(.+)$/m);
+                        if (!dataMatch) continue;
+                        const eventName = eventMatch?.[1]?.trim() || 'message';
+                        const payload = JSON.parse(dataMatch[1]);
+
+                        if (eventName === 'delta') {
+                            streamedText += payload.text || '';
+                            setMessages((prev) =>
+                                prev.map((m) => (m.id === streamMsgId ? { ...m, content: streamedText } : m))
+                            );
+                        } else if (eventName === 'done') {
+                            setActiveId(payload.conversation.id);
+                            setConversations((prev) =>
+                                prev.some((c) => c.id === payload.conversation.id)
+                                    ? prev
+                                    : [payload.conversation, ...prev]
+                            );
+                            setMessages((prev) => [
+                                ...prev.filter((m) => m.id !== optimisticUser.id && m.id !== streamMsgId),
+                                payload.user_message,
+                                payload.assistant_message,
+                            ]);
+                            if (payload.usage) setUsage(payload.usage);
+                            if (Array.isArray(payload.approvals) && payload.approvals.length > 0) {
+                                router.reload({ only: ['pendingApprovals'] });
+                            }
+                        } else if (eventName === 'error') {
+                            setError(payload.error || (isAr ? 'حدث خطأ أثناء المعالجة.' : 'Failed to process message.'));
+                            setMessages((prev) => prev.filter((m) => m.id !== streamMsgId));
+                        }
+                    }
+                }
+                return;
+            }
+
             const data = await res.json();
             if (!res.ok || !data.ok) {
                 setError(data.error || (isAr ? 'حدث خطأ أثناء المعالجة.' : 'Failed to process message.'));

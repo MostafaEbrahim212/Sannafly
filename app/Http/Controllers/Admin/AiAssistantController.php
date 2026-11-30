@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class AiAssistantController extends Controller
@@ -142,6 +143,70 @@ class AiAssistantController extends Controller
         } catch (Throwable $e) {
             return response()->json(['ok' => false, 'error' => $e->getMessage()], 422);
         }
+    }
+
+    public function stream(Request $request): StreamedResponse
+    {
+        $data = $request->validate([
+            'message' => ['required', 'string', 'max:4000'],
+            'agent_key' => ['nullable', 'string', 'in:merchant_assistant,marketing_assistant'],
+            'conversation_id' => ['nullable', 'integer'],
+        ]);
+
+        $tenant = $this->tenantContext->getTenant();
+        $user = $request->user();
+        $agent = AiAgent::query()
+            ->where('key', $data['agent_key'] ?? 'merchant_assistant')
+            ->where('is_active', true)
+            ->firstOrFail();
+
+        $conversation = ! empty($data['conversation_id'])
+            ? AiConversation::query()->where('tenant_id', $tenant?->id)->where('user_id', $user?->id)->findOrFail((int) $data['conversation_id'])
+            : null;
+
+        return response()->stream(function () use ($agent, $data, $conversation, $tenant, $user, $request): void {
+            $emit = static function (string $event, array $payload): void {
+                echo "event: {$event}\n";
+                echo 'data: '.json_encode($payload, JSON_UNESCAPED_UNICODE)."\n\n";
+                if (ob_get_level() > 0) {
+                    @ob_flush();
+                }
+                @flush();
+            };
+
+            try {
+                $result = $this->orchestrator->sendMessage(
+                    agent: $agent,
+                    userInput: $data['message'],
+                    conversation: $conversation,
+                    tenant: $tenant,
+                    user: $user,
+                    ipAddress: $request->ip(),
+                );
+
+                $text = (string) $result['assistant_message']->content;
+                $chunks = preg_split('/(\s+)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$text];
+                foreach (array_chunk($chunks, 6) as $group) {
+                    $emit('delta', ['text' => implode('', $group)]);
+                }
+
+                $emit('done', [
+                    'ok' => true,
+                    'conversation' => $result['conversation'],
+                    'user_message' => $result['user_message'],
+                    'assistant_message' => $result['assistant_message'],
+                    'tool_events' => $result['tool_events'],
+                    'approvals' => $result['approvals'],
+                    'usage' => $tenant ? $this->quotas->tenantMonthlySummary($tenant) : null,
+                ]);
+            } catch (Throwable $e) {
+                $emit('error', ['ok' => false, 'error' => $e->getMessage()]);
+            }
+        }, 200, [
+            'Content-Type' => 'text/event-stream',
+            'Cache-Control' => 'no-cache',
+            'X-Accel-Buffering' => 'no',
+        ]);
     }
 
     public function showConversation(Request $request, AiConversation $conversation): JsonResponse
