@@ -52,3 +52,8 @@
 - Fixed uncached `QuotaService::assertWithinQuota()` via `liveUsage()`, removed hardcoded Super Admin fallback password from `DatabaseSeeder`, added `RateLimiter` brute-force protection in `SuperAdmin\AuthController`, scoped `ProductController` `slug`/`sku` uniqueness to `tenant_id`, and resolved tenant-aware tracking URLs in `OrderStatusNotification`.
 - Verified live browser E2E flows with Playwright (`msedge`) across Platform Landing (`AR/EN`, `RTL/LTR`), Super Admin consoles, two-tenant onboarding (`/saas/register` + signed `/saas/handoff/{user}`), product creation, storefront catalog isolation, and mobile viewport (`390x844`).
 - Added regression tests in `SaasAdversarialEdgeCasesTest` and `SaasTenantIsolationTest`, and documented all findings in `docs/SAAS_FULL_AUDIT_REPORT.md`.
+
+## Production Readiness, MySQL 8.4 & Infrastructure Audit (2026-11-30)
+- Verified full MySQL `8.4.3` compatibility on `sannafly_testing`: fixed `dropIndex(['tenant_id'])` rollback in `2026_02_01_000002_add_tenant_id_to_tenant_owned_tables.php`, verified all 19 migrations forward/rollback/re-migrate, and passed all `236/236` Pest tests (`1,378` assertions) including `--group=mysql`.
+- Added atomic `Tenant::lockForUpdate()` quota locking (`QuotaService::consumeAtomically()` and transactional `OrderService::placeOrder`), scheduled `saas:process-subscriptions` hourly in `routes/console.php`, made `ExpireUnpaidOrders` tenant-aware, added `TRUSTED_PROXIES` in `bootstrap/app.php`, and validated UTF-8 `mysqldump` backup & isolated restore (`sannafly_restore_test`).
+- Documented full results in `docs/SAAS_PRODUCTION_READINESS_REPORT.md`.

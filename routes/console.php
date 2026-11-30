@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('orders:expire-unpaid')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Schedule::command('saas:process-subscriptions')
+    ->hourly()
+    ->withoutOverlapping();

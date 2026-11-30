@@ -103,8 +103,8 @@ return new class extends Migration
                 continue;
             }
 
-            Schema::table($tableName, function (Blueprint $table) use ($tableName): void {
-                $table->dropIndex([$tableName.'_tenant_id_index']);
+            Schema::table($tableName, function (Blueprint $table): void {
+                $table->dropIndex(['tenant_id']);
                 $table->dropColumn('tenant_id');
             });
         }

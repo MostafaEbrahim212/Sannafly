@@ -108,14 +108,20 @@ class ProductController extends Controller
         $images = $request->file('images', []);
         $variationImages = $request->file('variation_images', []);
 
-        $product = $this->productService->createProduct(
+        $create = fn () => $this->productService->createProduct(
             $data,
             is_array($images) ? $images : [],
             is_array($variationImages) ? $variationImages : []
         );
 
         if ($tenant !== null) {
-            app(QuotaService::class)->forgetUsage($tenant, 'max_products');
+            try {
+                $product = app(QuotaService::class)->consumeAtomically($tenant, 'max_products', $create);
+            } catch (QuotaExceededException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        } else {
+            $product = $create();
         }
 
         return redirect()->route('admin.products.edit', $product)->with('success', __('Product created successfully.'));

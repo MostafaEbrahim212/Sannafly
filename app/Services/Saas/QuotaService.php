@@ -10,6 +10,7 @@ use App\Models\TenantDomain;
 use App\Models\UsageRecord;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class QuotaService
 {
@@ -73,6 +74,10 @@ class QuotaService
 
     public function assertWithinQuota(Tenant $tenant, string $metric, int $increment = 1): void
     {
+        if (DB::transactionLevel() > 0) {
+            $tenant = Tenant::query()->whereKey($tenant->id)->lockForUpdate()->first() ?? $tenant;
+        }
+
         $limit = $this->limitFor($tenant, $metric);
         if ($limit < 0) {
             return;
@@ -94,6 +99,26 @@ class QuotaService
 
             throw new QuotaExceededException($metric, $used, $limit, $msg);
         }
+    }
+
+    /**
+     * Atomically verify quota under a tenant row lock and execute the mutation.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public function consumeAtomically(Tenant $tenant, string $metric, callable $callback, int $increment = 1): mixed
+    {
+        return DB::transaction(function () use ($tenant, $metric, $callback, $increment): mixed {
+            $lockedTenant = Tenant::query()->whereKey($tenant->id)->lockForUpdate()->firstOrFail();
+            $this->assertWithinQuota($lockedTenant, $metric, $increment);
+            $result = $callback();
+            $this->forgetUsage($lockedTenant, $metric);
+
+            return $result;
+        });
     }
 
     public function forgetUsage(Tenant $tenant, ?string $metric = null): void

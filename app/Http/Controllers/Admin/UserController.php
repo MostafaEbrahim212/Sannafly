@@ -61,14 +61,6 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $tenant = app(TenantContext::class)->getTenant();
-        if ($tenant !== null) {
-            try {
-                app(QuotaService::class)->assertWithinQuota($tenant, 'max_staff');
-            } catch (QuotaExceededException $e) {
-                return back()->withInput()->with('error', $e->getMessage());
-            }
-        }
-
         $emailUniqueRule = Rule::unique('users', 'email')
             ->when($tenant !== null, fn ($rule) => $rule->where('tenant_id', $tenant->id));
 
@@ -84,7 +76,7 @@ class UserController extends Controller
 
         $this->guardSuperAdminRoleAssignment($request->user(), null, $data['role_ids'] ?? []);
 
-        $user = DB::transaction(function () use ($data) {
+        $createUser = function () use ($data) {
             $user = User::query()->create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -106,10 +98,16 @@ class UserController extends Controller
             ]);
 
             return $user;
-        });
+        };
 
         if ($tenant !== null) {
-            app(QuotaService::class)->forgetUsage($tenant, 'max_staff');
+            try {
+                app(QuotaService::class)->consumeAtomically($tenant, 'max_staff', $createUser);
+            } catch (QuotaExceededException $e) {
+                return back()->withInput()->with('error', $e->getMessage());
+            }
+        } else {
+            DB::transaction($createUser);
         }
 
         return back()->with('success', __('User created successfully.'));

@@ -79,12 +79,13 @@ class OrderService
         }
 
         $tenant = app(TenantContext::class)->getTenant();
-        if ($tenant !== null) {
-            app(QuotaService::class)->assertWithinQuota($tenant, 'max_orders_per_month');
-        }
 
         try {
-            $order = DB::transaction(function () use ($customerData, $cartItems, $paymentMethodId, $scopedKey, $couponCode) {
+            $order = DB::transaction(function () use ($customerData, $cartItems, $paymentMethodId, $scopedKey, $couponCode, $tenant) {
+                if ($tenant !== null) {
+                    app(QuotaService::class)->assertWithinQuota($tenant, 'max_orders_per_month');
+                }
+
                 $paymentMethod = PaymentMethod::query()->where('is_active', true)->findOrFail($paymentMethodId);
 
                 // Sort items by (product_id, variation_id) to acquire row locks in deterministic order and avoid deadlocks

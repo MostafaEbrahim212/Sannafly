@@ -56,12 +56,6 @@ class DomainController extends Controller
             return back()->with('error', __('Custom domains are not included in your current plan. Upgrade your plan to unlock custom domains.'));
         }
 
-        try {
-            $this->quotas->assertWithinQuota($tenant, 'max_custom_domains');
-        } catch (QuotaExceededException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
         $data = $request->validate([
             'domain' => [
                 'required',
@@ -72,15 +66,19 @@ class DomainController extends Controller
             ],
         ]);
 
-        TenantDomain::query()->create([
-            'tenant_id' => $tenant->id,
-            'domain' => Str::lower(trim($data['domain'])),
-            'is_primary' => false,
-            'is_verified' => false,
-            'verification_token' => 'sannafly-verify='.Str::random(32),
-        ]);
-
-        $this->quotas->forgetUsage($tenant, 'max_custom_domains');
+        try {
+            $this->quotas->consumeAtomically($tenant, 'max_custom_domains', function () use ($tenant, $data): void {
+                TenantDomain::query()->create([
+                    'tenant_id' => $tenant->id,
+                    'domain' => Str::lower(trim($data['domain'])),
+                    'is_primary' => false,
+                    'is_verified' => false,
+                    'verification_token' => 'sannafly-verify='.Str::random(32),
+                ]);
+            });
+        } catch (QuotaExceededException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', __('Custom domain added. Add the DNS TXT record to verify ownership.'));
     }

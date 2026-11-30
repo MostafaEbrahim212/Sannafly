@@ -12,7 +12,6 @@ use App\Services\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -109,29 +108,34 @@ class TeamInvitationController extends Controller
         ]);
 
         $tenant = $invitation->tenant;
-        $this->quotas->assertWithinQuota($tenant, 'max_staff');
 
-        $user = $this->tenantContext->runForTenant($tenant, function () use ($invitation, $data): User {
-            return DB::transaction(function () use ($invitation, $data): User {
+        $user = $this->tenantContext->runForTenant($tenant, function () use ($tenant, $invitation, $data): User {
+            return $this->quotas->consumeAtomically($tenant, 'max_staff', function () use ($invitation, $data): User {
+                $lockedInvitation = TenantInvitation::withoutTenantScope()
+                    ->whereKey($invitation->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if($lockedInvitation->isAccepted() || $lockedInvitation->isExpired(), 410, 'This invitation is no longer valid.');
+
                 $user = User::query()->create([
                     'name' => trim($data['name']),
-                    'email' => $invitation->email,
+                    'email' => $lockedInvitation->email,
                     'password' => Hash::make($data['password']),
                     'status' => 'active',
                     'email_verified_at' => now(),
                 ]);
 
-                if ($invitation->role_id) {
-                    $user->roles()->sync([$invitation->role_id]);
+                if ($lockedInvitation->role_id) {
+                    $user->roles()->sync([$lockedInvitation->role_id]);
                 }
 
-                $invitation->update(['accepted_at' => now()]);
+                $lockedInvitation->update(['accepted_at' => now()]);
 
                 return $user;
             });
         });
 
-        $this->quotas->forgetUsage($tenant, 'max_staff');
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
